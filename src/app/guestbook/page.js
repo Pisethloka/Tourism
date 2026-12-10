@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * src/app/guestbook/page.jsx - Next.js App Router Traveler Testimonials & Guestbook
- * Displays traveler reviews, star breakdown statistics, search/sort controls,
- * helpful upvoting, local state persistence, and guest note submission form.
+ * src/app/guestbook/page.js - Next.js App Router Traveler Guestbook
+ * Displays traveler notes, accurate rating breakdown, Spotlight/Grid views,
+ * helpful upvotes, and a note submission form.
  */
 
 import { useState, useEffect, useMemo, useCallback } from "react";
@@ -19,7 +19,6 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  Quote,
   LayoutGrid,
   SlidersHorizontal,
 } from "lucide-react";
@@ -29,8 +28,6 @@ import {
   toggleLikeGuestbookNote,
   deleteGuestbookNote,
 } from "../../services/api";
-
-const heroAngkor = "/assets/hero_angkor.png";
 
 export default function GuestbookPage() {
   const [reviews, setReviews] = useState([]);
@@ -47,23 +44,26 @@ export default function GuestbookPage() {
   const [hoverStars, setHoverStars] = useState(null);
   const [successToast, setSuccessToast] = useState(false);
 
-  // Filter State
   const [reviewFilter, setReviewFilter] = useState("ALL");
-
-  // View Mode
   const [viewMode, setViewMode] = useState("CAROUSEL");
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 4;
 
   useEffect(() => {
+    let isMounted = true;
     async function loadNotes() {
       setLoadingNotes(true);
       const data = await fetchGuestbookNotes();
-      setReviews(data);
-      setLoadingNotes(false);
+      if (isMounted) {
+        setReviews(Array.isArray(data) ? data : []);
+        setLoadingNotes(false);
+      }
     }
     loadNotes();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleLikeReview = useCallback(async (id) => {
@@ -101,6 +101,8 @@ export default function GuestbookPage() {
             stars: 5,
             comment: "",
           });
+          setCarouselIndex(0);
+          setCurrentPage(1);
           setSuccessToast(true);
           setTimeout(() => setSuccessToast(false), 4000);
         }
@@ -135,8 +137,9 @@ export default function GuestbookPage() {
       sum += s;
     });
     const total = reviews.length;
-    const avg = total > 0 ? (sum / total).toFixed(1) : "4.9";
-    return { counts, total, avg };
+    const avgNumeric = total > 0 ? sum / total : 0;
+    const avg = total > 0 ? avgNumeric.toFixed(1) : "—";
+    return { counts, total, avg, avgNumeric };
   }, [reviews]);
 
   const totalPages = Math.ceil(filteredReviews.length / ITEMS_PER_PAGE) || 1;
@@ -161,297 +164,350 @@ export default function GuestbookPage() {
     setCarouselIndex((prev) => prev - 1);
   }, []);
 
+  const filledSummaryStars = Math.round(ratingStats.avgNumeric);
+
   return (
-    <div className="min-h-screen bg-brand-cream text-brand-dark animate-fade-in pb-20">
-      {/* Editorial Luxury Hero Section */}
-      <section className="relative bg-brand-dark text-brand-cream pt-32 pb-20 px-6 md:px-12 overflow-hidden mb-16 border-b border-brand-gold/25">
-        <div
-          className="absolute inset-0 z-0 opacity-20 bg-cover bg-center pointer-events-none"
-          style={{ backgroundImage: `url(${heroAngkor})` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark via-brand-dark/80 to-transparent z-0" />
-
-        <div className="max-w-7xl mx-auto relative z-10 space-y-4 text-center md:text-left">
-          <h1 className="font-cormorant text-5xl md:text-6xl font-normal tracking-wide text-white uppercase leading-tight">
-            The Kingdom Guestbook
-          </h1>
-          <p className="font-sans text-base md:text-lg font-light text-brand-cream-dark/85 leading-relaxed max-w-3xl">
-            Memories, stories, and genuine reflections written by honored guests
-            exploring the heritage and culture of Cambodia.
-          </p>
-        </div>
-      </section>
-
-      {/* Main Guestbook Container */}
-      <main className="max-w-7xl mx-auto px-6 md:px-12 space-y-16">
-        <div className="bg-white/85 backdrop-blur-md border border-brand-gold/25 p-8 sm:p-10 rounded-[2.5rem] text-left relative overflow-hidden shadow-lg shadow-amber-950/5 text-brand-dark space-y-8 animate-fade-in">
-          <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-brand-gold/10 blur-3xl pointer-events-none" />
-
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10 border-b border-brand-gold/20 pb-6">
-            <div className="space-y-2 max-w-xl">
-              <div className="inline-flex items-center space-x-2 text-brand-gold-dark text-[12px] font-bold tracking-[0.3em] uppercase">
-                <span>GUEST REVIEWS & ANALYTICS</span>
-              </div>
-
-              <h2 className="font-cormorant text-3xl sm:text-4xl font-normal text-brand-dark uppercase tracking-wider leading-tight">
-                Traveler Reflections
-              </h2>
-              <p className="font-sans text-sm sm:text-base font-light text-brand-dark/75 leading-relaxed">
-                Read authentic reflections penned by travelers below, or scroll
-                to the bottom to submit your own note.
-              </p>
+    <div className="min-h-screen bg-page text-ink-primary pb-20 font-sans">
+      {/* Editorial Header */}
+      <header className="max-w-7xl mx-auto px-6 md:px-8 pt-12 pb-10 border-b border-hairline">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs text-accent-ink tabular-nums">
+                03
+              </span>
+              <span className="w-8 h-px bg-accent" />
+              <span className="text-xs text-ink-muted">Traveler log</span>
             </div>
+            <h1 className="font-serif text-4xl sm:text-5xl text-ink-primary font-normal tracking-[-0.02em] leading-[1.08]">
+              Guestbook
+            </h1>
+            <p className="text-base sm:text-lg text-ink-secondary leading-relaxed">
+              Notes and reflections shared by visitors after traveling through
+              Cambodia
+            </p>
+          </div>
 
-            <div className="flex items-center space-x-4 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  const el = document.getElementById("write-note-form");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }}
-                className="bg-brand-gold hover:bg-brand-gold-light text-brand-dark px-8 py-3.5 rounded-full text-xs font-bold uppercase tracking-[0.2em] transition-all duration-300 hover:scale-105 active:scale-95 shadow-md shadow-brand-gold/20 cursor-pointer flex items-center space-x-2 font-sans"
-              >
-                <MessageSquare size={16} />
-                <span>+ Write a Note</span>
-              </button>
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById("write-note-form");
+              if (el) el.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="h-10 px-4 rounded-lg bg-accent hover:bg-accent-hover text-dark-surface text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer shrink-0 w-fit"
+          >
+            <MessageSquare size={16} strokeWidth={1.5} />
+            <span>Write a note</span>
+          </button>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-6 md:px-8 pt-12 space-y-12">
+        {/* Rating Summary Card */}
+        <section className="bg-surface border border-hairline rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline pb-5">
+            <div className="space-y-1">
+              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-ink-primary">
+                Traveler reflections
+              </h2>
+              <p className="text-sm text-ink-secondary">
+                Read visitor notes below or add your own at the end of the page
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative z-10 pt-2">
-            {/* Left Overall Rating Box - Perfectly Centered & Aligned Baseline Numbers */}
-            <div className="md:col-span-5 flex flex-col items-center justify-center p-6 sm:p-8 bg-white/95 rounded-2xl border border-brand-gold/30 text-center shadow-xs w-full">
-              <span
-                className="font-sans text-6xl sm:text-7xl font-extrabold !text-[#120e0a] text-black leading-none block text-center tracking-tight lining-nums tabular-nums"
-                style={{
-                  color: "#120e0a",
-                  fontVariantNumeric: "lining-nums tabular-nums",
-                  fontFeatureSettings: '"lnum" 1, "tnum" 1',
-                }}
-              >
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+            <div className="md:col-span-4 flex flex-col items-center justify-center p-6 bg-raised rounded-xl border border-hairline text-center">
+              <span className="font-sans text-5xl font-medium text-ink-primary leading-none tabular-nums lining-nums">
                 {ratingStats.avg}
               </span>
-              <div className="flex items-center justify-center text-brand-gold-dark space-x-1.5 my-3">
-                {[...Array(5)].map((_, i) => (
+              <div className="flex items-center justify-center gap-1 my-3">
+                {[1, 2, 3, 4, 5].map((idx) => (
                   <Star
-                    key={i}
-                    size={22}
-                    className="fill-brand-gold text-brand-gold"
+                    key={idx}
+                    size={18}
+                    strokeWidth={1.5}
+                    className={
+                      idx <= filledSummaryStars
+                        ? "fill-accent text-accent"
+                        : "text-ink-muted/40"
+                    }
                   />
                 ))}
               </div>
-              <p className="text-xs sm:text-sm font-sans font-medium text-brand-dark/75 text-center leading-normal">
-                Out of 5.0 Rating Score ({ratingStats.total}{" "}
-                {ratingStats.total === 1 ? "Note" : "Notes"})
+              <p className="text-sm text-ink-secondary tabular-nums">
+                {ratingStats.total}{" "}
+                {ratingStats.total === 1 ? "note" : "notes"}
               </p>
             </div>
 
-            {/* Right Star Breakdown - Perfectly Aligned Rows */}
-            <div className="md:col-span-7 space-y-3.5 w-full">
+            <div className="md:col-span-8 space-y-3">
               {[5, 4, 3, 2, 1].map((starNum) => {
                 const count = ratingStats.counts[starNum] || 0;
                 const pct =
                   ratingStats.total > 0
                     ? Math.round((count / ratingStats.total) * 100)
                     : 0;
+                const isSelected =
+                  (starNum === 5 && reviewFilter === "5_STARS") ||
+                  (starNum !== 5 && reviewFilter === "ALL");
 
                 return (
                   <div
                     key={starNum}
-                    className="flex items-center space-x-3 text-sm w-full"
+                    className="flex items-center gap-3 text-sm w-full"
                   >
                     <button
                       type="button"
                       onClick={() => {
-                        if (starNum === 5) setReviewFilter("5_STARS");
-                        else setReviewFilter("ALL");
+                        setCurrentPage(1);
+                        if (starNum === 5) {
+                          setReviewFilter((prev) =>
+                            prev === "5_STARS" ? "ALL" : "5_STARS",
+                          );
+                        } else {
+                          setReviewFilter("ALL");
+                        }
                       }}
-                      className="flex items-center justify-start space-x-1.5 shrink-0 w-14 text-brand-dark font-bold hover:text-brand-gold-dark cursor-pointer font-mono text-xs sm:text-sm"
+                      className="flex items-center gap-1.5 shrink-0 w-12 text-ink-primary font-mono text-xs tabular-nums cursor-pointer hover:text-accent-ink transition-colors duration-150"
                     >
-                      <span className="tabular-nums">{starNum}</span>
+                      <span>{starNum}</span>
                       <Star
                         size={14}
-                        className="fill-brand-gold text-brand-gold"
+                        strokeWidth={1.5}
+                        className="fill-accent text-accent"
                       />
                     </button>
 
-                    <div className="flex-grow bg-brand-dark/10 h-3 rounded-full overflow-hidden relative shadow-inner">
+                    <div className="flex-grow bg-raised h-2.5 rounded-full overflow-hidden border border-hairline">
                       <div
-                        className="bg-gradient-to-r from-brand-gold-dark via-brand-gold to-brand-gold-dark h-full rounded-full transition-all duration-700"
-                        style={{ width: `${pct}%` }}
+                        className={`h-full w-full origin-left transition-transform duration-300 ${
+                          starNum === 5 || isSelected
+                            ? "bg-accent"
+                            : "bg-ink-primary/25"
+                        }`}
+                        style={{ transform: `scaleX(${pct / 100})` }}
                       />
                     </div>
 
-                    <span className="w-24 text-right font-mono text-xs sm:text-sm text-brand-dark/70 font-semibold tabular-nums shrink-0">
-                      {count} ({pct}%)
+                    <span className="w-20 text-right font-mono text-xs text-ink-muted tabular-nums shrink-0">
+                      {count} · {pct}%
                     </span>
                   </div>
                 );
               })}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Centered Spotlight & Grid View Mode Toggle Bar */}
-        <div className="flex justify-center pt-2">
-          <div className="inline-flex items-center space-x-1 bg-white border border-brand-gold/35 p-1.5 rounded-full shadow-xs">
+        {/* Controls Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-raised border border-hairline">
             <button
               type="button"
               onClick={() => setViewMode("CAROUSEL")}
-              className={`px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center space-x-2 transition-all cursor-pointer ${
+              className={`h-9 px-3.5 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer ${
                 viewMode === "CAROUSEL"
-                  ? "bg-brand-dark text-brand-gold shadow-xs"
-                  : "text-brand-dark/70 hover:text-brand-dark"
+                  ? "bg-dark-surface text-dark-primary"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
-              <SlidersHorizontal size={14} />
+              <SlidersHorizontal size={16} strokeWidth={1.5} />
               <span>Spotlight</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode("GRID")}
-              className={`px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center space-x-2 transition-all cursor-pointer ${
+              className={`h-9 px-3.5 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer ${
                 viewMode === "GRID"
-                  ? "bg-brand-dark text-brand-gold shadow-xs"
-                  : "text-brand-dark/70 hover:text-brand-dark"
+                  ? "bg-dark-surface text-dark-primary"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
-              <LayoutGrid size={14} />
+              <LayoutGrid size={16} strokeWidth={1.5} />
               <span>Grid</span>
+            </button>
+          </div>
+
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-raised border border-hairline">
+            <button
+              type="button"
+              onClick={() => {
+                setReviewFilter("ALL");
+                setCurrentPage(1);
+                setCarouselIndex(0);
+              }}
+              className={`h-9 px-3.5 rounded-lg text-sm font-medium transition-colors duration-150 cursor-pointer ${
+                reviewFilter === "ALL"
+                  ? "bg-dark-surface text-dark-primary"
+                  : "text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              All ({reviews.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setReviewFilter("5_STARS");
+                setCurrentPage(1);
+                setCarouselIndex(0);
+              }}
+              className={`h-9 px-3.5 rounded-lg text-sm font-medium transition-colors duration-150 cursor-pointer ${
+                reviewFilter === "5_STARS"
+                  ? "bg-dark-surface text-dark-primary"
+                  : "text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              5 stars
             </button>
           </div>
         </div>
 
         {successToast && (
-          <div className="bg-emerald-900 text-emerald-100 border border-emerald-500/50 p-4 rounded-2xl text-xs flex items-center space-x-3 animate-fade-in shadow-md font-sans max-w-2xl mx-auto">
-            <CheckCircle2 size={18} className="text-emerald-300 shrink-0" />
+          <div className="bg-surface border border-positive/30 p-4 rounded-xl text-sm flex items-center gap-3 text-ink-primary">
+            <CheckCircle2
+              size={18}
+              strokeWidth={1.5}
+              className="text-positive shrink-0"
+            />
             <div>
-              <span className="font-bold text-sm block">Note Published!</span>
-              <span className="text-xs text-emerald-200">
-                Thank you! Your guestbook entry has been posted below.
+              <span className="font-medium block">Note published</span>
+              <span className="text-xs text-ink-secondary">
+                Your entry has been added to the guestbook
               </span>
             </div>
           </div>
         )}
 
         {loadingNotes ? (
-          <div className="py-16 text-center space-y-2 text-brand-gold-dark">
-            <Loader2 size={24} className="animate-spin mx-auto" />
-            <span className="text-xs font-sans text-brand-dark/60 block">
-              Fetching guestbook notes...
+          <div className="py-12 text-center space-y-2">
+            <Loader2
+              size={22}
+              strokeWidth={1.5}
+              className="animate-spin text-accent-ink mx-auto"
+            />
+            <span className="text-sm text-ink-muted block">
+              Loading guestbook notes
             </span>
           </div>
         ) : filteredReviews.length === 0 ? (
-          <div className="py-12 text-center text-xs text-brand-dark/60 italic font-sans bg-[#FAF8F5] rounded-3xl border border-brand-gold/20">
-            No matching reflections found. Try adjusting your search or filters.
+          <div className="py-12 text-center text-sm text-ink-muted bg-surface rounded-2xl border border-hairline">
+            No matching notes found for this filter.
           </div>
         ) : viewMode === "CAROUSEL" && activeCarouselItem ? (
-          <div className="relative w-full py-2">
-            <div className="bg-[#FAF8F5] text-brand-dark border border-brand-gold/40 rounded-[2.5rem] p-8 sm:p-12 shadow-xl relative overflow-hidden transition-all duration-500 font-sans group">
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brand-gold/30 via-brand-gold to-brand-gold/30" />
-              <div className="absolute -right-24 -bottom-24 w-96 h-96 rounded-full bg-gradient-to-br from-brand-gold/20 via-brand-gold/5 to-transparent blur-3xl pointer-events-none" />
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-gold/20 pb-6 mb-6 relative z-10">
-                <div className="flex items-center space-x-4">
-                  <div className="w-14 h-14 rounded-full bg-brand-gold/20 border-2 border-brand-gold/40 flex items-center justify-center font-bold text-brand-gold-dark font-sans text-xl shrink-0 shadow-md">
-                    {activeCarouselItem.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .substring(0, 2)
-                      .toUpperCase()}
+          <div className="bg-surface text-ink-primary border border-hairline rounded-2xl p-6 sm:p-10 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline pb-5">
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-lg bg-raised border border-hairline flex items-center justify-center font-medium text-ink-primary text-sm shrink-0">
+                  {activeCarouselItem.name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .substring(0, 2)
+                    .toUpperCase()}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-base sm:text-lg font-medium text-ink-primary">
+                      {activeCarouselItem.name}
+                    </h4>
+                    {activeCarouselItem.isMyNote && (
+                      <span className="text-xs font-mono text-accent-ink bg-raised border border-hairline px-2 py-0.5 rounded-md">
+                        You
+                      </span>
+                    )}
                   </div>
-                  <div>
-                    <div className="flex items-center space-x-2.5">
-                      <h4 className="font-sans text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
-                        {activeCarouselItem.name}
-                      </h4>
-                      {activeCarouselItem.isMyNote && (
-                        <span className="text-[10px] font-mono font-bold bg-brand-gold/20 text-brand-dark border border-brand-gold/35 px-2.5 py-0.5 rounded-full">
-                          You
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center space-x-2 text-xs text-brand-dark/65 font-medium mt-1">
-                      <MapPin size={13} className="text-brand-gold-dark" />
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted mt-0.5">
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin size={14} strokeWidth={1.5} />
                       <span>{activeCarouselItem.location}</span>
-                      <span className="text-brand-dark/30">•</span>
-                      <Calendar size={13} className="text-brand-gold-dark" />
+                    </span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar size={14} strokeWidth={1.5} />
                       <span>{activeCarouselItem.date}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-start sm:items-end space-y-1">
-                  <div className="flex text-brand-gold-dark space-x-1">
-                    {[...Array(activeCarouselItem.stars)].map((_, i) => (
-                      <Star key={i} size={18} fill="currentColor" />
-                    ))}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="relative py-2 px-2 sm:px-6">
-                <Quote
-                  size={48}
-                  className="text-brand-gold-dark/15 absolute -top-4 -left-2 select-none pointer-events-none"
-                />
-                <p className="font-serif text-lg sm:text-2xl italic font-normal text-brand-dark/95 leading-relaxed relative z-10">
-                  “{activeCarouselItem.comment}”
-                </p>
+              <div className="flex items-center gap-1">
+                {[...Array(activeCarouselItem.stars)].map((_, i) => (
+                  <Star
+                    key={i}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="fill-accent text-accent"
+                  />
+                ))}
               </div>
+            </div>
 
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 mt-6 border-t border-brand-gold/20 relative z-10">
+            <p className="text-base sm:text-lg text-ink-primary leading-relaxed">
+              {activeCarouselItem.comment}
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-5 border-t border-hairline">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handleLikeReview(activeCarouselItem.id)}
-                  className={`px-5 py-2 rounded-full transition-all flex items-center space-x-2 cursor-pointer font-sans text-s ${
+                  className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer tabular-nums ${
                     activeCarouselItem.isLiked
-                      ? "bg-brand-gold text-brand-dark font-bold shadow-md scale-105"
-                      : "bg-white border border-brand-gold/30 hover:bg-brand-gold/15 text-brand-dark"
+                      ? "bg-dark-surface text-dark-primary"
+                      : "bg-raised hover:bg-hairline text-ink-secondary"
                   }`}
                 >
-                  <ThumbsUp
-                    size={14}
-                    className={
-                      activeCarouselItem.isLiked ? "fill-brand-dark" : ""
-                    }
-                  />
+                  <ThumbsUp size={14} strokeWidth={1.5} />
                   <span>Helpful ({activeCarouselItem.likes || 0})</span>
                 </button>
 
-                <div className="flex items-center space-x-4">
+                {activeCarouselItem.isMyNote && (
                   <button
                     type="button"
-                    onClick={handlePrevCarousel}
-                    className="w-10 h-10 rounded-full bg-white border border-brand-gold/35 flex items-center justify-center text-brand-dark hover:bg-brand-gold hover:text-brand-dark transition-all duration-300 shadow-xs cursor-pointer"
-                    aria-label="Previous reflection"
+                    onClick={() => handleDeleteReview(activeCarouselItem.id)}
+                    className="h-9 px-3 rounded-lg bg-raised hover:bg-negative/10 text-ink-secondary hover:text-negative border border-hairline text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
                   >
-                    <ChevronLeft size={20} />
+                    <Trash2 size={14} strokeWidth={1.5} />
+                    <span>Delete</span>
                   </button>
+                )}
+              </div>
 
-                  <span className="text-xs font-mono text-brand-dark/65 font-bold tracking-widest">
-                    {(((carouselIndex % filteredReviews.length) +
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handlePrevCarousel}
+                  className="w-9 h-9 rounded-lg bg-raised hover:bg-hairline border border-hairline flex items-center justify-center text-ink-primary transition-colors duration-150 cursor-pointer"
+                  aria-label="Previous note"
+                >
+                  <ChevronLeft size={16} strokeWidth={1.5} />
+                </button>
+
+                <span className="text-xs font-mono text-ink-muted tabular-nums">
+                  {String(
+                    (((carouselIndex % filteredReviews.length) +
                       filteredReviews.length) %
                       filteredReviews.length) +
-                      1}{" "}
-                    / {filteredReviews.length}
-                  </span>
+                      1,
+                  ).padStart(2, "0")}{" "}
+                  / {String(filteredReviews.length).padStart(2, "0")}
+                </span>
 
-                  <button
-                    type="button"
-                    onClick={handleNextCarousel}
-                    className="w-10 h-10 rounded-full bg-white border border-brand-gold/35 flex items-center justify-center text-brand-dark hover:bg-brand-gold hover:text-brand-dark transition-all duration-300 shadow-xs cursor-pointer"
-                    aria-label="Next reflection"
-                  >
-                    <ChevronRight size={20} />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleNextCarousel}
+                  className="w-9 h-9 rounded-lg bg-raised hover:bg-hairline border border-hairline flex items-center justify-center text-ink-primary transition-colors duration-150 cursor-pointer"
+                  aria-label="Next note"
+                >
+                  <ChevronRight size={16} strokeWidth={1.5} />
+                </button>
               </div>
             </div>
           </div>
         ) : (
           <div className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {paginatedReviews.map((rev) => {
                 const initials = rev.name
                   .split(" ")
@@ -461,76 +517,68 @@ export default function GuestbookPage() {
                   .toUpperCase();
 
                 return (
-                  <div
+                  <article
                     key={rev.id}
-                    className="bg-[#FAF8F5] text-brand-dark border border-brand-gold/35 p-7 sm:p-8 rounded-3xl flex flex-col justify-between space-y-5 shadow-xs hover:shadow-xl hover:border-brand-gold/60 hover:-translate-y-1.5 transition-all duration-300 animate-fade-in font-sans relative overflow-hidden group"
+                    className="bg-surface text-ink-primary border border-hairline p-6 rounded-xl flex flex-col justify-between space-y-5"
                   >
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-brand-gold to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-
-                    <div className="space-y-4 relative z-10">
-                      <div className="flex justify-between items-start flex-wrap gap-2">
-                        <div className="flex items-center space-x-3.5">
-                          <div className="w-11 h-11 rounded-full bg-brand-gold/20 border border-brand-gold/40 flex items-center justify-center font-bold text-brand-gold-dark font-sans text-sm shrink-0 shadow-xs">
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-start gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-lg bg-raised border border-hairline flex items-center justify-center font-medium text-ink-primary text-sm shrink-0">
                             {initials}
                           </div>
                           <div>
-                            <div className="flex items-center space-x-2">
-                              <h4 className="font-sans text-lg sm:text-xl font-bold text-stone-900 tracking-tight">
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-base font-medium text-ink-primary">
                                 {rev.name}
                               </h4>
                               {rev.isMyNote && (
-                                <span className="text-[10px] font-mono font-bold bg-brand-gold/20 text-brand-dark border border-brand-gold/35 px-2 py-0.5 rounded-full">
+                                <span className="text-xs font-mono text-accent-ink bg-raised border border-hairline px-2 py-0.5 rounded-md">
                                   You
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center space-x-1.5 text-xs text-brand-dark/60 font-medium mt-0.5">
-                              <MapPin
-                                size={11}
-                                className="text-brand-gold-dark"
-                              />
+                            <div className="flex items-center gap-1 text-xs text-ink-muted mt-0.5">
+                              <MapPin size={14} strokeWidth={1.5} />
                               <span>{rev.location}</span>
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex text-brand-gold-dark space-x-1">
+                        <div className="flex items-center gap-0.5 shrink-0">
                           {[...Array(rev.stars)].map((_, i) => (
-                            <Star key={i} size={14} fill="currentColor" />
+                            <Star
+                              key={i}
+                              size={14}
+                              strokeWidth={1.5}
+                              className="fill-accent text-accent"
+                            />
                           ))}
                         </div>
                       </div>
 
-                      <div className="relative pt-1">
-                        <span className="font-cormorant text-5xl text-brand-gold-dark/20 leading-none absolute -top-4 -left-2 select-none pointer-events-none">
-                          “
-                        </span>
-                        <p className="text-sm sm:text-base font-light text-brand-dark/90 leading-relaxed relative z-10 pl-3">
-                          {rev.comment}
-                        </p>
-                      </div>
+                      <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                        {rev.comment}
+                      </p>
                     </div>
 
-                    <div className="flex justify-between items-center pt-4 border-t border-brand-gold/20 text-xs text-brand-dark/60 font-sans relative z-10">
-                      <div className="flex items-center space-x-1.5">
-                        <Calendar size={12} className="text-brand-gold-dark" />
+                    <div className="flex justify-between items-center pt-4 border-t border-hairline text-xs text-ink-muted">
+                      <div className="flex items-center gap-1.5">
+                        <Calendar size={14} strokeWidth={1.5} />
                         <span>{rev.date}</span>
                       </div>
 
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => handleLikeReview(rev.id)}
-                          className={`px-3.5 py-1.5 rounded-full transition-all flex items-center space-x-1.5 cursor-pointer font-sans text-xs ${
+                          className={`h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer tabular-nums ${
                             rev.isLiked
-                              ? "bg-brand-gold text-brand-dark font-bold scale-105 shadow-xs"
-                              : "bg-white border border-brand-gold/25 hover:bg-brand-gold/15 text-brand-dark"
+                              ? "bg-dark-surface text-dark-primary"
+                              : "bg-raised hover:bg-hairline text-ink-secondary"
                           }`}
                         >
-                          <ThumbsUp
-                            size={12}
-                            className={rev.isLiked ? "fill-brand-dark" : ""}
-                          />
+                          <ThumbsUp size={14} strokeWidth={1.5} />
                           <span>Helpful ({rev.likes || 0})</span>
                         </button>
 
@@ -539,33 +587,31 @@ export default function GuestbookPage() {
                             type="button"
                             onClick={() => handleDeleteReview(rev.id)}
                             title="Delete your note"
-                            className="p-1.5 rounded-full bg-white hover:bg-red-50 text-brand-dark/50 hover:text-red-600 border border-brand-gold/20 transition-colors cursor-pointer flex items-center space-x-1"
+                            className="h-8 px-2.5 rounded-lg bg-raised hover:bg-negative/10 text-ink-muted hover:text-negative border border-hairline transition-colors duration-150 cursor-pointer inline-flex items-center gap-1"
                           >
-                            <Trash2 size={12} />
-                            <span className="text-xs font-sans text-red-600 hidden sm:inline">
-                              Delete
-                            </span>
+                            <Trash2 size={14} strokeWidth={1.5} />
+                            <span className="hidden sm:inline">Delete</span>
                           </button>
                         )}
                       </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
 
             {totalPages > 1 && (
-              <div className="flex items-center justify-center space-x-3 pt-6 font-sans">
+              <div className="flex items-center justify-center gap-2 pt-2">
                 <button
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-4 py-2 rounded-full border border-brand-gold/30 bg-white text-xs font-bold uppercase tracking-wider text-brand-dark hover:bg-brand-gold disabled:opacity-40 disabled:hover:bg-white transition-all cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg border border-hairline-strong bg-surface text-sm font-medium text-ink-primary hover:bg-raised disabled:opacity-40 transition-colors duration-150 cursor-pointer"
                 >
-                  Prev
+                  Previous
                 </button>
 
-                <div className="flex items-center space-x-1.5">
+                <div className="flex items-center gap-1">
                   {[...Array(totalPages)].map((_, idx) => {
                     const pageNum = idx + 1;
                     return (
@@ -573,10 +619,10 @@ export default function GuestbookPage() {
                         key={pageNum}
                         type="button"
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`w-8 h-8 rounded-full text-xs font-mono font-bold transition-all cursor-pointer ${
+                        className={`w-9 h-9 rounded-lg text-xs font-mono font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
                           currentPage === pageNum
-                            ? "bg-brand-gold text-brand-dark shadow-xs"
-                            : "bg-white border border-brand-gold/25 text-brand-dark/70 hover:border-brand-gold"
+                            ? "bg-dark-surface text-dark-primary"
+                            : "bg-surface border border-hairline text-ink-secondary hover:bg-raised"
                         }`}
                       >
                         {pageNum}
@@ -591,7 +637,7 @@ export default function GuestbookPage() {
                   onClick={() =>
                     setCurrentPage((p) => Math.min(totalPages, p + 1))
                   }
-                  className="px-4 py-2 rounded-full border border-brand-gold/30 bg-white text-xs font-bold uppercase tracking-wider text-brand-dark hover:bg-brand-gold disabled:opacity-40 disabled:hover:bg-white transition-all cursor-pointer"
+                  className="h-9 px-3.5 rounded-lg border border-hairline-strong bg-surface text-sm font-medium text-ink-primary hover:bg-raised disabled:opacity-40 transition-colors duration-150 cursor-pointer"
                 >
                   Next
                 </button>
@@ -600,75 +646,58 @@ export default function GuestbookPage() {
           </div>
         )}
 
-        {/* Luxury White Guestbook Submission Card Inspired by Reference */}
-        {/* Luxury White Guestbook Submission Card (Transparent background outside) */}
-        <section
-          id="write-note-form"
-          className="pt-6 pb-20 animate-fade-in font-sans relative bg-transparent flex items-center justify-center"
-        >
-          <div className="max-w-2xl w-full mx-auto bg-white rounded-[2rem] p-8 sm:p-12 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.08)] border border-[#EBDCC0]/80 relative z-10 space-y-6">
-            {/* Top Royal Lotus Crest Flourish Divider */}
-            <div className="flex items-center justify-center space-x-3 text-[#C59E3F] max-w-xs mx-auto">
-              <span className="flex-grow h-[1px] bg-gradient-to-r from-transparent via-[#C59E3F] to-[#C59E3F]" />
-              <div className="flex items-center space-x-1.5 text-[#C59E3F] px-1">
-                <span className="text-[10px] opacity-75">✦</span>
-                <span className="text-base font-serif select-none">❖</span>
-                <span className="text-[10px] opacity-75">✦</span>
-              </div>
-              <span className="flex-grow h-[1px] bg-gradient-to-l from-transparent via-[#C59E3F] to-[#C59E3F]" />
-            </div>
-
-            {/* Header Title & Description */}
-            <div className="text-center space-y-2">
-              <h3 className="font-cormorant text-3xl sm:text-4xl font-normal text-brand-dark uppercase tracking-wider leading-tight">
-                WRITE YOUR GUESTBOOK
+        {/* Write a Note Form */}
+        <section id="write-note-form" className="pt-8 scroll-mt-24">
+          <div className="max-w-2xl mx-auto bg-surface rounded-2xl p-6 sm:p-8 border border-hairline space-y-6">
+            <div className="space-y-1.5">
+              <h3 className="font-serif text-3xl font-normal text-ink-primary">
+                Write a note
               </h3>
-              <p className="font-sans text-xs sm:text-sm text-stone-500 font-normal max-w-md mx-auto leading-relaxed">
-                Share your memories, recommendations, or reflections from exploring Cambodia.
+              <p className="text-sm text-ink-secondary">
+                Share a tip or reflection from your visit to Cambodia
               </p>
             </div>
 
-            {/* Form */}
-            <form onSubmit={handleReviewSubmit} className="space-y-6 pt-2">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <form onSubmit={handleReviewSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs sm:text-sm font-semibold text-stone-800 mb-1.5 block">
-                    Your Name <span className="text-red-500">*</span>
+                  <label className="text-xs font-medium text-ink-primary mb-1.5 block">
+                    Name <span className="text-negative">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Mai sokun"
+                    placeholder="Sokun Mai"
                     value={newReview.name}
                     onChange={(e) =>
                       setNewReview({ ...newReview, name: e.target.value })
                     }
-                    className="w-full px-3 py-2 bg-transparent border-b border-stone-300 rounded-sm focus:border-[#C59E3F] focus:outline-none text-stone-900 text-sm placeholder:text-stone-400 font-sans transition-colors"
+                    className="w-full h-10 px-3.5 bg-page border border-hairline-strong rounded-lg focus:border-accent-ink focus:outline-none text-ink-primary text-sm placeholder:text-ink-muted transition-colors duration-150"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs sm:text-sm font-semibold text-stone-800 mb-1.5 block">
-                    Location (Optional)
+                  <label className="text-xs font-medium text-ink-primary mb-1.5 block">
+                    Location (optional)
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Siem Reap"
+                    placeholder="Siem Reap"
                     value={newReview.location}
                     onChange={(e) =>
                       setNewReview({ ...newReview, location: e.target.value })
                     }
-                    className="w-full px-3 py-2 bg-transparent border-b border-stone-300 rounded-sm focus:border-[#C59E3F] focus:outline-none text-stone-900 text-sm placeholder:text-stone-400 font-sans transition-colors"
+                    className="w-full h-10 px-3.5 bg-page border border-hairline-strong rounded-lg focus:border-accent-ink focus:outline-none text-ink-primary text-sm placeholder:text-ink-muted transition-colors duration-150"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs sm:text-sm font-semibold text-stone-800 mb-2 block">
-                  Your Rating & Experience
+                <label className="text-xs font-medium text-ink-primary mb-2 block">
+                  Rating
                 </label>
-                <div className="flex items-center space-x-2">
-                  <div className="flex items-center space-x-1">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1">
                     {[1, 2, 3, 4, 5].map((starValue) => {
                       const activeStars =
                         hoverStars !== null ? hoverStars : newReview.stars;
@@ -681,16 +710,16 @@ export default function GuestbookPage() {
                           }
                           onMouseEnter={() => setHoverStars(starValue)}
                           onMouseLeave={() => setHoverStars(null)}
-                          className="text-[#C59E3F] hover:scale-125 transition-transform focus:outline-none cursor-pointer p-0.5"
+                          className="p-1 cursor-pointer"
                           aria-label={`Rate ${starValue} stars`}
                         >
                           <Star
-                            size={22}
-                            fill={starValue <= activeStars ? "#C59E3F" : "none"}
+                            size={18}
+                            strokeWidth={1.5}
                             className={
                               starValue <= activeStars
-                                ? "text-[#C59E3F] fill-[#C59E3F]"
-                                : "text-stone-300"
+                                ? "text-accent fill-accent"
+                                : "text-ink-muted/40"
                             }
                           />
                         </button>
@@ -698,59 +727,56 @@ export default function GuestbookPage() {
                     })}
                   </div>
 
-                  <span className="text-sm font-bold text-stone-800 ml-2 font-sans lining-nums tabular-nums">
-                    {(() => {
-                      const s =
-                        hoverStars !== null ? hoverStars : newReview.stars;
-                      if (s === 5) return "5.0";
-                      if (s === 4) return "4.0";
-                      if (s === 3) return "3.0";
-                      if (s === 2) return "2.0";
-                      return "1.0";
-                    })()}
+                  <span className="text-xs font-mono text-ink-muted tabular-nums">
+                    {(hoverStars !== null ? hoverStars : newReview.stars).toFixed(
+                      1,
+                    )}{" "}
+                    / 5
                   </span>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs sm:text-sm font-semibold text-stone-800 mb-1.5 block">
-                  Comment <span className="text-red-500">*</span>
+                <label className="text-xs font-medium text-ink-primary mb-1.5 block">
+                  Note <span className="text-negative">*</span>
                 </label>
                 <textarea
                   required
                   rows={3}
-                  placeholder="Share your memorable moments, tips, or reflections about exploring Cambodia..."
+                  placeholder="Write your note"
                   value={newReview.comment}
                   onChange={(e) =>
                     setNewReview({ ...newReview, comment: e.target.value })
                   }
-                  className="w-full px-3 py-2.5 bg-transparent border-b border-stone-300 rounded-sm focus:border-[#C59E3F] focus:outline-none text-stone-900 text-sm placeholder:text-stone-400 font-sans resize-none leading-relaxed transition-colors"
+                  className="w-full p-3.5 bg-page border border-hairline-strong rounded-lg focus:border-accent-ink focus:outline-none text-ink-primary text-sm placeholder:text-ink-muted resize-none leading-relaxed transition-colors duration-150"
                 />
               </div>
 
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-3.5 bg-gradient-to-r from-[#B58E38] via-[#C9A44B] to-[#A8822E] hover:from-[#A8822E] hover:to-[#967224] text-white font-sans font-medium text-sm sm:text-base tracking-wide rounded-xl shadow-md shadow-amber-900/15 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-60"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 size={18} className="animate-spin text-white" />
-                      <span>Posting Note...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send size={16} className="text-white -rotate-12" />
-                      <span>Post Note</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-11 bg-accent hover:bg-accent-hover text-dark-surface font-medium text-sm rounded-lg transition-[background-color,transform] duration-150 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2
+                      size={16}
+                      strokeWidth={1.5}
+                      className="animate-spin"
+                    />
+                    <span>Posting note</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={16} strokeWidth={1.5} />
+                    <span>Post note</span>
+                  </>
+                )}
+              </button>
             </form>
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

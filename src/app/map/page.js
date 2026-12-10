@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * src/app/map/page.jsx - Next.js App Router Interactive Kingdom Explorer & Regional Filter Page
- * Features an interactive Cambodian map canvas, custom region dropdown filter,
- * search query filtering, and detailed destination cards with Google Maps links.
+ * src/app/map/page.js - Next.js App Router Regional Explorer & Map
+ * Search, category/region filtering, destination grid, and interactive map explorer.
  */
 
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
@@ -15,11 +14,11 @@ import {
   ChevronDown,
   ChevronUp,
   ArrowRight,
+  ExternalLink,
   Check,
   Clock,
 } from "lucide-react";
 
-// Image asset paths (public)
 const heroAngkor = "/assets/hero_angkor.png";
 const bayonTemplePhoto = "/assets/bayon_temple_photo.jpg";
 const kohRongSanloemPhoto = "/assets/koh_rong_sanloem_photo.jpg";
@@ -38,34 +37,31 @@ const SITES = [
     region: "Siem Reap",
     duration: "Full day",
     image: heroAngkor,
-    tag: "HERITAGE",
+    mapQuery: "Angkor Wat, Siem Reap, Cambodia",
     description:
-      "The heart of ancient Cambodia and the largest religious temple in the world.",
-    coordinates: { x: 45, y: 35 },
+      "The heart of ancient Cambodia and the largest religious monument in the world.",
   },
   {
     id: "koh-rong",
     name: "Koh Rong Sanloem",
     category: "BOUTIQUE",
     region: "Sihanoukville",
-    duration: "3 Days",
+    duration: "3 days",
     image: kohRongSanloemPhoto,
-    tag: "LUXURY",
+    mapQuery: "Koh Rong Sanloem, Cambodia",
     description:
-      "A peaceful tropical island with clear blue water and soft white sand beaches.",
-    coordinates: { x: 50, y: 80 },
+      "A quiet tropical island with clear water and long white sand beaches.",
   },
   {
     id: "preah-vihear",
     name: "Preah Vihear",
     category: "CULTURAL",
     region: "Northern Highlands",
-    duration: "2 Days",
+    duration: "2 days",
     image: preahVihearPhoto,
-    tag: "HERITAGE",
+    mapQuery: "Preah Vihear Temple, Cambodia",
     description:
-      "An ancient clifftop temple with breathtaking views over the surrounding countryside.",
-    coordinates: { x: 65, y: 15 },
+      "An ancient clifftop temple overlooking wide plains along the northern ridge.",
   },
   {
     id: "bayon",
@@ -74,10 +70,9 @@ const SITES = [
     region: "Siem Reap",
     duration: "Half day",
     image: bayonTemplePhoto,
-    tag: "CULTURAL",
+    mapQuery: "Bayon Temple, Siem Reap, Cambodia",
     description:
-      "A famous 12th-century temple known for its giant smiling stone faces and rich history.",
-    coordinates: { x: 43, y: 33 },
+      "A 12th-century state temple known for its 216 carved stone faces at Angkor Thom.",
   },
   {
     id: "tonle-sap",
@@ -86,46 +81,42 @@ const SITES = [
     region: "Siem Reap",
     duration: "Half day",
     image: tonleSap,
-    tag: "ECOTRAVEL",
+    mapQuery: "Tonle Sap, Siem Reap, Cambodia",
     description:
-      "The largest freshwater lake in Southeast Asia, famous for its lively floating villages.",
-    coordinates: { x: 42, y: 48 },
+      "Southeast Asia's largest freshwater lake, home to floating villages and flooded forests.",
   },
   {
     id: "bokor",
     name: "Bokor Hill Station",
     category: "DARK",
     region: "Kampot",
-    duration: "1 Day",
+    duration: "1 day",
     image: bokorHillPhoto,
-    tag: "HISTORIC",
+    mapQuery: "Bokor Hill Station, Kampot, Cambodia",
     description:
-      "A cool, misty mountain park featuring historic French buildings and ocean views.",
-    coordinates: { x: 48, y: 78 },
+      "A cool mountain plateau featuring 1920s colonial buildings and coastal views.",
   },
   {
     id: "tuol-sleng",
-    name: "Tuol Sleng\n(S-21)",
+    name: "Tuol Sleng (S-21)",
     category: "DARK",
     region: "Phnom Penh",
-    duration: "2 Hours",
+    duration: "2 hours",
     image: tuolSlengPhoto,
-    tag: "MEMORIAL",
+    mapQuery: "Tuol Sleng Genocide Museum, Phnom Penh, Cambodia",
     description:
-      "A former high school that became a historic prison, now preserved as a memorial museum.",
-    coordinates: { x: 55, y: 62 },
+      "A former school preserved as a historical memorial museum in central Phnom Penh.",
   },
   {
     id: "cardamoms",
     name: "Cardamom Mountains",
     category: "ECO",
     region: "Western Highlands",
-    duration: "3 Days",
+    duration: "3 days",
     image: cardamomMountainsPhoto,
-    tag: "WILDERNESS",
+    mapQuery: "Cardamom Mountains, Koh Kong, Cambodia",
     description:
-      "A vast tropical rainforest home to rare wildlife, jungle rivers, and hidden waterfalls.",
-    coordinates: { x: 28, y: 55 },
+      "A vast tropical rainforest supporting wild elephants, rivers, and community eco-trails.",
   },
   {
     id: "royal-palace",
@@ -134,15 +125,14 @@ const SITES = [
     region: "Phnom Penh",
     duration: "Half day",
     image: phnomPenhPalace,
-    tag: "ROYALTY",
+    mapQuery: "Royal Palace, Phnom Penh, Cambodia",
     description:
-      "The official royal residence in Phnom Penh, famous for its golden roofs and beautiful gardens.",
-    coordinates: { x: 56, y: 60 },
+      "The riverfront royal residence in Phnom Penh, known for its tiered roofs and Silver Pagoda.",
   },
 ];
 
 const REGION_OPTIONS = [
-  "All Regions",
+  "All regions",
   "Siem Reap",
   "Sihanoukville",
   "Northern Highlands",
@@ -172,29 +162,32 @@ const CustomRegionDropdown = ({ value, onChange }) => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between bg-white text-brand-dark border ${
+        className={`w-full h-10 flex items-center justify-between bg-page text-ink-primary border ${
           isOpen
-            ? "border-brand-gold shadow-md ring-1 ring-brand-gold/30"
-            : "border-brand-gold/30 hover:border-brand-gold/60 shadow-sm"
-        } py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-gold/40`}
+            ? "border-accent-ink"
+            : "border-hairline-strong hover:border-ink-muted"
+        } px-3 rounded-lg text-sm font-normal transition-colors duration-150 cursor-pointer`}
         aria-expanded={isOpen}
       >
-        <div className="flex items-center space-x-2.5 min-w-0">
-          <div className="p-1 bg-brand-gold/15 rounded-md text-brand-gold-dark shrink-0">
-            <MapPin size={15} />
-          </div>
-          <span className="truncate font-sans">{value}</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <MapPin
+            size={16}
+            strokeWidth={1.5}
+            className="text-ink-muted shrink-0"
+          />
+          <span className="truncate">{value}</span>
         </div>
         <ChevronDown
           size={16}
-          className={`text-brand-dark/70 shrink-0 ml-2 transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-brand-gold-dark" : ""
+          strokeWidth={1.5}
+          className={`text-ink-muted shrink-0 ml-2 transition-transform duration-150 ${
+            isOpen ? "rotate-180 text-ink-primary" : ""
           }`}
         />
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-brand-gold/30 rounded-xl shadow-2xl p-1.5 space-y-0.5 z-50 animate-fade-in max-h-60 overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-hairline-strong rounded-xl shadow-[0_8px_24px_rgba(31,27,22,0.08)] p-1.5 space-y-0.5 z-50 max-h-60 overflow-y-auto">
           {REGION_OPTIONS.map((region) => {
             const isSelected = value === region;
             return (
@@ -205,22 +198,19 @@ const CustomRegionDropdown = ({ value, onChange }) => {
                   onChange(region);
                   setIsOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm transition-colors duration-150 cursor-pointer text-left font-sans ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors duration-150 cursor-pointer text-left ${
                   isSelected
-                    ? "bg-brand-gold text-brand-dark font-bold shadow-sm"
-                    : "text-brand-dark/80 hover:bg-brand-gold/15 hover:text-brand-dark font-normal"
+                    ? "bg-raised text-ink-primary font-medium"
+                    : "text-ink-secondary hover:bg-raised/60 hover:text-ink-primary"
                 }`}
               >
-                <div className="flex items-center space-x-2">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isSelected ? "bg-brand-dark" : "bg-brand-gold/40"
-                    }`}
-                  />
-                  <span>{region}</span>
-                </div>
+                <span>{region}</span>
                 {isSelected && (
-                  <Check size={14} className="text-brand-dark stroke-[2.5]" />
+                  <Check
+                    size={16}
+                    strokeWidth={1.5}
+                    className="text-accent-ink"
+                  />
                 )}
               </button>
             );
@@ -239,7 +229,7 @@ export default function MapPage() {
     boutique: true,
   });
   const [showMoreSites, setShowMoreSites] = useState(false);
-  const [selectedRegion, setSelectedRegion] = useState("All Regions");
+  const [selectedRegion, setSelectedRegion] = useState("All regions");
   const [sortBy, setSortBy] = useState("Recommended");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -267,7 +257,8 @@ export default function MapPage() {
     return SITES.filter((site) => {
       if (
         searchQuery &&
-        !site.name.toLowerCase().includes(searchQuery.toLowerCase())
+        !site.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !site.region.toLowerCase().includes(searchQuery.toLowerCase())
       ) {
         return false;
       }
@@ -277,7 +268,7 @@ export default function MapPage() {
       if (site.category === "DARK" && !tourismFilters.dark) return false;
       if (site.category === "BOUTIQUE" && !tourismFilters.boutique)
         return false;
-      if (selectedRegion !== "All Regions" && site.region !== selectedRegion)
+      if (selectedRegion !== "All regions" && site.region !== selectedRegion)
         return false;
 
       return true;
@@ -296,349 +287,318 @@ export default function MapPage() {
     return showMoreSites ? filteredCards : filteredCards.slice(0, 6);
   }, [showMoreSites, filteredCards]);
 
+  const googleMapsExternalUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    activeMapSite.mapQuery,
+  )}`;
+
   return (
-    <div className="pb-24 bg-brand-cream font-sans animate-fade-in">
-      {/* 1. Page Title */}
-      <div className="pt-28 text-center space-y-4 mb-10">
-        <h1 className="font-cormorant text-4xl sm:text-5xl md:text-6xl text-brand-dark font-normal tracking-wide uppercase">
-          Begin Your Exploration
-        </h1>
-        <div className="w-100 h-[1px] bg-brand-gold mx-auto" />
-        <p className="font-sans text-base sm:text-lg md:text-xl text-stone-700 font-normal max-w-2xl mx-auto leading-relaxed">
-          Search, filter, and explore Cambodia's most famous temples, islands,
-          cities, and nature parks.
-        </p>
-      </div>
+    <div className="pb-20 bg-page font-sans">
+      {/* Editorial Header */}
+      <header className="max-w-7xl mx-auto px-6 md:px-8 pt-12 pb-10 border-b border-hairline">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs text-accent-ink tabular-nums">
+                04
+              </span>
+              <span className="w-8 h-px bg-accent" />
+              <span className="text-xs text-ink-muted">Regional explorer</span>
+            </div>
+            <h1 className="font-serif text-4xl sm:text-5xl text-ink-primary font-normal tracking-[-0.02em] leading-[1.08]">
+              Map and destinations
+            </h1>
+            <p className="text-base sm:text-lg text-ink-secondary leading-relaxed">
+              Filter nine Cambodian landmarks by theme or region and inspect
+              each site on the map
+            </p>
+          </div>
 
-      {/* 2. Top Search Bar */}
-      <div className="max-w-xl mx-auto px-6 mb-12">
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="Search destinations..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-6 py-4 rounded-full border border-brand-gold/25 focus:border-brand-gold focus:outline-none bg-white text-sm font-normal text-brand-dark shadow-sm focus-visible:ring-2 focus-visible:ring-brand-gold"
-          />
-          <Search
-            size={18}
-            className="text-brand-dark/50 absolute left-5 top-1/2 -translate-y-1/2"
-          />
+          <div className="w-full md:w-80 relative shrink-0">
+            <input
+              type="text"
+              placeholder="Search destinations"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-11 pl-10 pr-4 rounded-lg border border-hairline-strong focus:border-accent-ink focus:outline-none bg-surface text-sm text-ink-primary placeholder:text-ink-muted transition-colors duration-150"
+            />
+            <Search
+              size={16}
+              strokeWidth={1.5}
+              className="text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* 3. Main Filter & Listings Grid Section */}
-      <section className="max-w-7xl mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-4 gap-10 items-start mb-24">
-        {/* Left Filter Sidebar */}
-        <div className="bg-white/90 border border-brand-gold/25 p-7 sm:p-8 space-y-8 rounded-2xl shadow-sm relative backdrop-blur-md z-20">
-          <div className="flex items-center space-x-2.5 text-brand-gold-dark font-bold text-xs sm:text-sm uppercase tracking-[0.25em] pb-4 border-b border-brand-gold/15 relative z-10">
+      {/* Filter Sidebar + Cards Grid */}
+      <section className="max-w-7xl mx-auto px-6 md:px-8 py-12 grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8 items-start">
+        <aside className="bg-surface border border-hairline p-6 space-y-6 rounded-xl">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink-primary pb-4 border-b border-hairline">
             <SlidersHorizontal
               size={16}
-              className="text-brand-gold-dark shrink-0"
+              strokeWidth={1.5}
+              className="text-ink-muted shrink-0"
             />
-            <span>FILTER DESTINATIONS</span>
+            <span>Filter destinations</span>
           </div>
 
-          {/* Tourism Type */}
-          <div className="space-y-4 relative z-10">
-            <label className="text-xs font-bold uppercase tracking-[0.15em] text-brand-dark/90 block">
-              Tourism Type
-            </label>
-            <div className="space-y-3 text-xs sm:text-sm">
-              <label className="flex items-center space-x-3 cursor-pointer group py-0.5">
-                <input
-                  type="checkbox"
-                  checked={tourismFilters.cultural}
-                  onChange={() => handleFilterToggle("cultural")}
-                  className="appearance-none w-4 h-4 border border-brand-gold/40 rounded-[4px] checked:bg-brand-gold checked:border-brand-gold focus:ring-0 focus:outline-none transition-all duration-200 cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[5px] checked:after:top-[2px] checked:after:w-[4px] checked:after:h-[8px] checked:after:border-r-2 checked:after:border-b-2 checked:after:border-brand-dark checked:after:rotate-45"
-                />
-                <span className="text-brand-dark/95 font-normal tracking-wide transition-colors group-hover:text-brand-dark">
-                  Cultural Tourism
-                </span>
-              </label>
-              <label className="flex items-center space-x-3 cursor-pointer group py-0.5">
-                <input
-                  type="checkbox"
-                  checked={tourismFilters.eco}
-                  onChange={() => handleFilterToggle("eco")}
-                  className="appearance-none w-4 h-4 border border-brand-gold/40 rounded-[4px] checked:bg-brand-gold checked:border-brand-gold focus:ring-0 focus:outline-none transition-all duration-200 cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[5px] checked:after:top-[2px] checked:after:w-[4px] checked:after:h-[8px] checked:after:border-r-2 checked:after:border-b-2 checked:after:border-brand-dark checked:after:rotate-45"
-                />
-                <span className="text-brand-dark/95 font-normal tracking-wide transition-colors group-hover:text-brand-dark">
-                  Eco Tourism
-                </span>
-              </label>
-              <label className="flex items-center space-x-3 cursor-pointer group py-0.5">
-                <input
-                  type="checkbox"
-                  checked={tourismFilters.dark}
-                  onChange={() => handleFilterToggle("dark")}
-                  className="appearance-none w-4 h-4 border border-brand-gold/40 rounded-[4px] checked:bg-brand-gold checked:border-brand-gold focus:ring-0 focus:outline-none transition-all duration-200 cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[5px] checked:after:top-[2px] checked:after:w-[4px] checked:after:h-[8px] checked:after:border-r-2 checked:after:border-b-2 checked:after:border-brand-dark checked:after:rotate-45"
-                />
-                <span className="text-brand-dark/95 font-normal tracking-wide transition-colors group-hover:text-brand-dark">
-                  Dark Tourism
-                </span>
-              </label>
-              <label className="flex items-center space-x-3 cursor-pointer group py-0.5">
-                <input
-                  type="checkbox"
-                  checked={tourismFilters.boutique}
-                  onChange={() => handleFilterToggle("boutique")}
-                  className="appearance-none w-4 h-4 border border-brand-gold/40 rounded-[4px] checked:bg-brand-gold checked:border-brand-gold focus:ring-0 focus:outline-none transition-all duration-200 cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[5px] checked:after:top-[2px] checked:after:w-[4px] checked:after:h-[8px] checked:after:border-r-2 checked:after:border-b-2 checked:after:border-brand-dark checked:after:rotate-45"
-                />
-                <span className="text-brand-dark/95 font-normal tracking-wide transition-colors group-hover:text-brand-dark">
-                  Boutique Stays
-                </span>
-              </label>
+          <div className="space-y-3">
+            <span className="text-xs font-medium text-ink-muted block">
+              Tourism type
+            </span>
+            <div className="space-y-2.5 text-sm">
+              {[
+                { key: "cultural", label: "Cultural tourism" },
+                { key: "eco", label: "Eco-tourism" },
+                { key: "dark", label: "Dark tourism" },
+                { key: "boutique", label: "Boutique stays" },
+              ].map((opt) => (
+                <label
+                  key={opt.key}
+                  className="flex items-center gap-3 cursor-pointer py-0.5 text-ink-secondary hover:text-ink-primary transition-colors duration-150"
+                >
+                  <input
+                    type="checkbox"
+                    checked={tourismFilters[opt.key]}
+                    onChange={() => handleFilterToggle(opt.key)}
+                    className="appearance-none w-4 h-4 border border-hairline-strong rounded bg-page checked:bg-accent checked:border-accent cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[5px] checked:after:top-[2px] checked:after:w-[4px] checked:after:h-[8px] checked:after:border-r-2 checked:after:border-b-2 checked:after:border-dark-surface checked:after:rotate-45"
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              ))}
             </div>
           </div>
 
-          {/* Regions Dropdown */}
-          <div className="space-y-3 relative z-30">
-            <label className="text-xs font-bold uppercase tracking-[0.15em] text-brand-dark/90 block">
-              Regions
-            </label>
+          <div className="space-y-2 relative z-30">
+            <span className="text-xs font-medium text-ink-muted block">
+              Region
+            </span>
             <CustomRegionDropdown
               value={selectedRegion}
-              onChange={setSelectedRegion}
+              onChange={(val) => {
+                setSelectedRegion(val);
+                setShowMoreSites(false);
+              }}
             />
           </div>
 
-          {/* Sort By */}
-          <div className="space-y-4 relative z-10">
-            <label className="text-xs font-bold uppercase tracking-[0.15em] text-brand-dark/90 block">
-              Sort By
-            </label>
-            <div className="space-y-3 text-xs sm:text-sm font-normal text-brand-dark/95">
-              <label className="flex items-center space-x-3 cursor-pointer group py-0.5">
-                <input
-                  type="radio"
-                  name="sortBy"
-                  checked={sortBy === "Recommended"}
-                  onChange={() => setSortBy("Recommended")}
-                  className="appearance-none w-4 h-4 border border-brand-gold/40 rounded-full checked:bg-brand-gold checked:border-brand-gold focus:ring-0 focus:outline-none transition-all duration-200 cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[4px] checked:after:top-[4px] checked:after:w-[6px] checked:after:h-[6px] checked:after:bg-brand-dark checked:after:rounded-full"
-                />
-                <span className="transition-colors group-hover:text-brand-dark">
-                  Most Recommended
-                </span>
-              </label>
-              <label className="flex items-center space-x-3 cursor-pointer group py-0.5">
-                <input
-                  type="radio"
-                  name="sortBy"
-                  checked={sortBy === "Alphabetical"}
-                  onChange={() => setSortBy("Alphabetical")}
-                  className="appearance-none w-4 h-4 border border-brand-gold/40 rounded-full checked:bg-brand-gold checked:border-brand-gold focus:ring-0 focus:outline-none transition-all duration-200 cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[4px] checked:after:top-[4px] checked:after:w-[6px] checked:after:h-[6px] checked:after:bg-brand-dark checked:after:rounded-full"
-                />
-                <span className="transition-colors group-hover:text-brand-dark">
-                  Alphabetical
-                </span>
-              </label>
-              <label className="flex items-center space-x-3 cursor-pointer group py-0.5">
-                <input
-                  type="radio"
-                  name="sortBy"
-                  checked={sortBy === "Recent"}
-                  onChange={() => setSortBy("Recent")}
-                  className="appearance-none w-4 h-4 border border-brand-gold/40 rounded-full checked:bg-brand-gold checked:border-brand-gold focus:ring-0 focus:outline-none transition-all duration-200 cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[4px] checked:after:top-[4px] checked:after:w-[6px] checked:after:h-[6px] checked:after:bg-brand-dark checked:after:rounded-full"
-                />
-                <span className="transition-colors group-hover:text-brand-dark">
-                  Recent Discovery
-                </span>
-              </label>
+          <div className="space-y-3">
+            <span className="text-xs font-medium text-ink-muted block">
+              Sort by
+            </span>
+            <div className="space-y-2.5 text-sm text-ink-secondary">
+              {[
+                { value: "Recommended", label: "Recommended" },
+                { value: "Alphabetical", label: "Alphabetical" },
+                { value: "Recent", label: "Recent discovery" },
+              ].map((opt) => (
+                <label
+                  key={opt.value}
+                  className="flex items-center gap-3 cursor-pointer py-0.5 hover:text-ink-primary transition-colors duration-150"
+                >
+                  <input
+                    type="radio"
+                    name="sortBy"
+                    checked={sortBy === opt.value}
+                    onChange={() => setSortBy(opt.value)}
+                    className="appearance-none w-4 h-4 border border-hairline-strong rounded-full bg-page checked:bg-accent checked:border-accent cursor-pointer relative checked:after:content-[''] checked:after:absolute checked:after:left-[4px] checked:after:top-[4px] checked:after:w-[6px] checked:after:h-[6px] checked:after:bg-dark-surface checked:after:rounded-full"
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              ))}
             </div>
           </div>
-        </div>
+        </aside>
 
-        {/* Right Cards Grid */}
-        <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {visibleCards.length > 0 ? (
-            visibleCards.map((card) => (
-              <div
-                key={card.id}
-                onClick={() => {
-                  const mapSection = document.getElementById(
-                    "interactive-map-section",
-                  );
-                  if (mapSection)
-                    mapSection.scrollIntoView({ behavior: "smooth" });
-                  setActiveMapSite(card);
-                }}
-                className="bg-white border border-brand-gold/20 rounded-2xl overflow-hidden shadow-sm hover:border-brand-gold hover:shadow-xl hover:shadow-brand-gold/10 hover:-translate-y-1.5 transition-all duration-500 flex flex-col justify-between cursor-pointer group"
-              >
-                <div className="h-48 overflow-hidden relative shrink-0">
-                  <img
-                    src={card.image}
-                    alt={card.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/80 via-transparent to-transparent" />
-                </div>
-                <div className="p-5 flex-grow flex flex-col justify-between space-y-4 text-center">
-                  <div className="space-y-1.5">
-                    <h3 className="font-cormorant text-2xl sm:text-3xl font-medium tracking-wider text-brand-dark uppercase group-hover:text-brand-gold transition-colors text-center whitespace-pre-line">
-                      {card.name}
-                    </h3>
-                    <p className="text-sm sm:text-base font-normal text-stone-700 line-clamp-2 leading-relaxed text-center">
-                      {card.description}
-                    </p>
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {visibleCards.length > 0 ? (
+              visibleCards.map((card) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => {
+                    const mapSection = document.getElementById(
+                      "interactive-map-section",
+                    );
+                    if (mapSection)
+                      mapSection.scrollIntoView({ behavior: "smooth" });
+                    setActiveMapSite(card);
+                  }}
+                  className="bg-surface border border-hairline hover:border-hairline-strong rounded-xl overflow-hidden flex flex-col justify-between cursor-pointer group text-left transition-colors duration-150"
+                >
+                  <div className="h-48 w-full overflow-hidden relative bg-dark-deep shrink-0">
+                    <img
+                      src={card.image}
+                      alt={card.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <div className="pt-3.5 border-t border-stone-200/80 flex justify-center items-center gap-2.5 text-xs tracking-wider uppercase font-sans">
-                    <span className="inline-flex items-center space-x-1.5 text-stone-700 font-medium truncate min-w-0">
-                      <MapPin size={13} className="text-[#C59E3F] shrink-0" />
-                      <span className="truncate">{card.region}</span>
-                    </span>
+                  <div className="p-5 flex-grow flex flex-col justify-between space-y-4 w-full">
+                    <div className="space-y-1.5">
+                      <h3 className="font-serif text-2xl font-normal text-ink-primary group-hover:text-accent-ink transition-colors duration-150">
+                        {card.name}
+                      </h3>
+                      <p className="text-sm text-ink-secondary leading-relaxed">
+                        {card.description}
+                      </p>
+                    </div>
+                    <div className="pt-3.5 border-t border-hairline flex items-center justify-between gap-4 text-xs text-ink-muted">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin
+                          size={14}
+                          strokeWidth={1.5}
+                          className="text-accent-ink shrink-0"
+                        />
+                        <span>{card.region}</span>
+                      </span>
 
-                    <span className="w-1 h-1 rounded-full bg-[#C59E3F]/60 shrink-0" />
-
-                    <span className="inline-flex items-center space-x-1.5 text-[#8C6B1F] font-semibold bg-[#FAF7F0] px-3 py-1 rounded-full border border-[#E8DFC8] text-[11px] whitespace-nowrap shrink-0">
-                      <Clock size={11} className="text-[#8C6B1F] shrink-0" />
-                      <span className="whitespace-nowrap">{card.duration}</span>
-                    </span>
+                      <span className="inline-flex items-center gap-1.5 font-mono tabular-nums shrink-0">
+                        <Clock size={14} strokeWidth={1.5} />
+                        <span>{card.duration}</span>
+                      </span>
+                    </div>
                   </div>
-                </div>
+                </button>
+              ))
+            ) : (
+              <div className="md:col-span-2 py-16 text-center bg-surface border border-hairline rounded-xl p-8 space-y-2">
+                <p className="font-serif text-2xl text-ink-primary font-normal">
+                  No matching destinations
+                </p>
+                <p className="text-sm text-ink-secondary">
+                  Adjust your search query or filters to see more sites.
+                </p>
               </div>
-            ))
-          ) : (
-            <div className="col-span-3 py-20 text-center bg-white border border-brand-gold/20 rounded-2xl p-8 space-y-2">
-              <p className="font-cormorant text-2xl text-brand-dark uppercase font-medium">
-                No Destinations Found
-              </p>
-              <p className="text-sm text-stone-600">
-                Try adjusting your search query or filters to discover more
-                sites.
-              </p>
+            )}
+          </div>
+
+          {filteredCards.length > 6 && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowMoreSites(!showMoreSites)}
+                className="h-10 px-5 rounded-lg bg-surface hover:bg-raised text-ink-primary border border-hairline-strong text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+              >
+                <span>{showMoreSites ? "Show less" : "Show more"}</span>
+                {showMoreSites ? (
+                  <ChevronUp size={16} strokeWidth={1.5} />
+                ) : (
+                  <ChevronDown size={16} strokeWidth={1.5} />
+                )}
+              </button>
             </div>
           )}
         </div>
-
-        {filteredCards.length > 6 && (
-          <div className="col-span-1 lg:col-span-4 flex justify-center pt-8">
-            <button
-              type="button"
-              onClick={() => setShowMoreSites(!showMoreSites)}
-              className="flex items-center space-x-2.5 bg-brand-gold hover:bg-brand-gold-light text-brand-dark px-9 py-3.5 text-xs sm:text-sm font-bold tracking-[0.2em] uppercase transition-all duration-300 rounded-full cursor-pointer shadow-lg shadow-brand-gold/30 hover:shadow-brand-gold/50 hover:scale-105 active:scale-95 border border-brand-gold-dark/20"
-            >
-              <span>{showMoreSites ? "Show Less" : "Show More"}</span>
-              {showMoreSites ? (
-                <ChevronUp size={16} />
-              ) : (
-                <ChevronDown size={16} />
-              )}
-            </button>
-          </div>
-        )}
       </section>
 
-      {/* 4. Locate Your Next Journey (Interactive Map Section) */}
+      {/* Interactive Map Section */}
       <section
         id="interactive-map-section"
-        className="py-16 max-w-7xl mx-auto px-6 md:px-12 space-y-10"
+        className="pt-8 max-w-7xl mx-auto px-6 md:px-8 space-y-8 scroll-mt-24"
       >
-        <div className="text-center space-y-3">
-          <span className="text-brand-gold-dark text-xs sm:text-sm tracking-[0.3em] uppercase block font-semibold">
-            — INTERACTIVE EXPLORATION —
-          </span>
-          <h2 className="font-cormorant text-3xl sm:text-4xl md:text-5xl text-brand-dark font-medium tracking-wide uppercase">
-            Locate Your Next Journey
+        <div className="space-y-3 max-w-2xl">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs text-accent-ink tabular-nums">
+              02
+            </span>
+            <span className="w-8 h-px bg-accent" />
+            <span className="text-xs text-ink-muted">Interactive map</span>
+          </div>
+          <h2 className="font-serif text-3xl sm:text-4xl text-ink-primary font-normal">
+            Locate each site
           </h2>
-          <div className="w-20 h-[1px] bg-brand-gold mx-auto" />
-          <p className="font-sans text-base sm:text-lg md:text-xl text-stone-700 max-w-2xl mx-auto leading-relaxed font-normal">
-            Explore Cambodia's famous landmarks, temples, and coastal
-            destinations on an interactive map.
+          <p className="text-base text-ink-secondary">
+            Select a landmark from the list to center the map and inspect its
+            region
           </p>
         </div>
 
-        {/* Dark Glassmorphic Map Container */}
-        <div className="bg-[#18130D] rounded-2xl border border-brand-gold/40 overflow-hidden shadow-2xl relative min-h-[580px] flex flex-col lg:flex-row backdrop-blur-xl">
-          {/* Map Left Overlay Info Pane */}
-          <div className="lg:w-[30%] p-6 md:p-8 bg-[#18130D] border-b lg:border-b-0 lg:border-r border-brand-gold/20 flex flex-col justify-between z-10 space-y-6 shrink-0 relative">
-            <div className="absolute top-0 left-0 w-40 h-40 bg-brand-gold/10 rounded-full blur-2xl pointer-events-none" />
-
-            <div
-              className="space-y-4 animate-fade-in relative z-10 text-center flex flex-col items-center"
-              key={activeMapSite.id}
-            >
-              <div className="flex flex-col items-center text-center">
-                <h3 className="font-cormorant text-2xl md:text-3xl text-white tracking-wide uppercase text-center">
+        <div className="bg-dark-surface rounded-2xl border border-dark-hairline overflow-hidden grid grid-cols-1 lg:grid-cols-[280px_1fr_260px] min-h-[540px]">
+          {/* Left Site Details */}
+          <div className="p-6 flex flex-col justify-between gap-6">
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 text-xs text-dark-secondary">
+                  <MapPin size={14} strokeWidth={1.5} className="text-accent" />
+                  <span>{activeMapSite.region}</span>
+                </span>
+                <h3 className="font-serif text-2xl sm:text-3xl text-dark-primary font-normal">
                   {activeMapSite.name}
                 </h3>
-                <div className="flex items-center justify-center space-x-1.5 text-xs sm:text-sm text-brand-gold-light/90 tracking-[0.14em] uppercase font-sans mt-2 font-medium">
-                  <MapPin size={13} className="text-brand-gold shrink-0" />
-                  <span>{activeMapSite.region}</span>
-                </div>
               </div>
-              <p className="text-sm sm:text-base font-normal text-brand-cream-dark/95 leading-relaxed text-center">
+
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono text-dark-muted tabular-nums">
+                <Clock size={14} strokeWidth={1.5} />
+                <span>Recommended stay: {activeMapSite.duration}</span>
+              </div>
+
+              <p className="text-sm text-dark-secondary leading-relaxed">
                 {activeMapSite.description}
               </p>
             </div>
 
-            <div className="relative z-10 pt-4 border-t border-brand-gold/15">
+            <div className="pt-4 border-t border-dark-hairline space-y-2.5">
               <Link
                 href="/destinations"
-                className="w-full bg-brand-gold hover:bg-brand-gold-light text-brand-dark py-3.5 text-xs font-bold tracking-[0.25em] uppercase rounded-full transition-all duration-300 shadow-lg shadow-brand-gold/20 hover:scale-[1.02] cursor-pointer flex items-center justify-center space-x-2"
+                className="w-full h-10 px-4 rounded-lg bg-accent hover:bg-accent-hover text-dark-surface text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150"
               >
-                <span>VIEW FULL DETAILS</span>
-                <ArrowRight size={14} />
+                <span>View destinations</span>
+                <ArrowRight size={16} strokeWidth={1.5} />
               </Link>
+              <a
+                href={googleMapsExternalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full h-9 px-3 rounded-lg text-xs text-dark-secondary hover:text-dark-primary hover:bg-dark-raised inline-flex items-center justify-center gap-1.5 transition-colors duration-150"
+              >
+                <span>Open in Google Maps</span>
+                <ExternalLink size={14} strokeWidth={1.5} />
+              </a>
             </div>
           </div>
 
           {/* Center Map Stage */}
-          <div className="flex-grow bg-[#100D09] relative min-h-[420px] lg:min-h-auto overflow-hidden flex items-center justify-center border-t lg:border-t-0 lg:border-r border-brand-gold/20">
+          <div className="bg-dark-deep relative min-h-[400px] border-y lg:border-y-0 lg:border-x border-dark-hairline">
             <iframe
               src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                activeMapSite.id === "angkor"
-                  ? "Angkor Wat, Siem Reap, Cambodia"
-                  : activeMapSite.id === "koh-rong"
-                    ? "Koh Rong Sanloem, Cambodia"
-                    : activeMapSite.id === "preah-vihear"
-                      ? "Preah Vihear Temple, Cambodia"
-                      : activeMapSite.id === "bayon"
-                        ? "Bayon Temple, Siem Reap, Cambodia"
-                        : activeMapSite.id === "tonle-sap"
-                          ? "Tonle Sap, Siem Reap, Cambodia"
-                          : activeMapSite.id === "bokor"
-                            ? "Bokor Hill Station, Kampot, Cambodia"
-                            : activeMapSite.id === "tuol-sleng"
-                              ? "Tuol Sleng Genocide Museum, Phnom Penh, Cambodia"
-                              : activeMapSite.id === "cardamoms"
-                                ? "Cardamom Mountains, Koh Kong, Cambodia"
-                                : "Royal Palace, Phnom Penh, Cambodia",
+                activeMapSite.mapQuery,
               )}&t=h&z=15&ie=UTF8&iwloc=&output=embed`}
               width="100%"
               height="100%"
               style={{ border: 0 }}
               allowFullScreen={true}
               loading="lazy"
-              title={`${activeMapSite.name} Location`}
-              className="absolute inset-0 w-full h-full contrast-[105%] transition-all duration-300 z-0"
+              title={`${activeMapSite.name} map location`}
+              className="absolute inset-0 w-full h-full"
             />
           </div>
 
-          {/* Right Panel: Explore Markers Selector */}
-          <div className="lg:w-[26%] p-6 bg-[#18130D] border-t lg:border-t-0 lg:border-l border-brand-gold/20 flex flex-col space-y-6 z-10 shrink-0">
-            <div className="space-y-4">
-              <span className="text-xs font-bold tracking-[0.2em] text-brand-gold uppercase border-b border-brand-gold/15 pb-2.5 block font-sans text-center">
-                EXPLORE MARKERS
+          {/* Right Locations Selector */}
+          <div className="p-5 flex flex-col gap-4">
+            <div className="space-y-3">
+              <span className="text-sm font-medium text-dark-primary block">
+                Locations
               </span>
 
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Filter map pins..."
+                  placeholder="Filter sites"
                   value={mapSearchQuery}
                   onChange={(e) => setMapSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 bg-brand-dark/90 border border-brand-gold/30 text-xs font-light text-white placeholder-brand-cream-dark/50 focus:outline-none focus:border-brand-gold rounded-xl transition-colors"
+                  className="w-full h-9 pl-9 pr-3 bg-dark-raised border border-dark-hairline text-xs text-dark-primary placeholder:text-dark-muted focus:outline-none focus:border-accent rounded-lg transition-colors duration-150"
                 />
                 <Search
                   size={14}
-                  className="text-brand-gold/60 absolute left-3 top-1/2 -translate-y-1/2"
+                  strokeWidth={1.5}
+                  className="text-dark-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
               </div>
             </div>
 
-            <div className="flex-grow overflow-y-auto space-y-2 max-h-[300px] lg:max-h-none pr-1 font-sans">
+            <div className="flex-grow overflow-y-auto space-y-1 max-h-[340px] lg:max-h-none">
               {filteredMapSites.map((site) => {
                 const isActive = activeMapSite.id === site.id;
                 return (
@@ -646,17 +606,19 @@ export default function MapPage() {
                     type="button"
                     key={site.id}
                     onClick={() => setActiveMapSite(site)}
-                    className={`w-full text-left px-4 py-3 transition-all duration-300 text-xs tracking-wider uppercase flex items-center space-x-3 rounded-xl border font-sans cursor-pointer ${
+                    className={`w-full h-10 px-3 rounded-lg text-left text-sm flex items-center gap-2.5 transition-colors duration-150 cursor-pointer border ${
                       isActive
-                        ? "bg-brand-gold text-brand-dark font-bold border-brand-gold shadow-lg shadow-brand-gold/20 translate-x-1"
-                        : "text-brand-cream-dark/80 hover:bg-brand-gold/10 hover:text-white border-brand-gold/10"
+                        ? "bg-dark-raised text-dark-primary font-medium border-accent/50"
+                        : "text-dark-secondary hover:bg-dark-raised/60 hover:text-dark-primary border-transparent"
                     }`}
                   >
                     <MapPin
-                      size={14}
-                      fill={isActive ? "currentColor" : "none"}
+                      size={16}
+                      strokeWidth={1.5}
                       className={
-                        isActive ? "text-brand-dark" : "text-brand-gold"
+                        isActive
+                          ? "text-accent shrink-0"
+                          : "text-dark-muted shrink-0"
                       }
                     />
                     <span className="truncate">{site.name}</span>
@@ -664,8 +626,8 @@ export default function MapPage() {
                 );
               })}
               {filteredMapSites.length === 0 && (
-                <div className="text-xs text-brand-cream-dark/40 italic py-6 text-center">
-                  No matching markers
+                <div className="text-xs text-dark-muted py-6 text-center">
+                  No matching sites
                 </div>
               )}
             </div>

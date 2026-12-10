@@ -1,27 +1,43 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Inter:wght@300;400;500;600;700;800&family=Kantumruy+Pro:ital,wght@0,300..700;1,300..700&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap");
 @import "tailwindcss";
 
-@theme {
-  --color-brand-dark: #120e0a;
-  --color-brand-dark-accent: #221b14;
-  --color-brand-gold: #c59e3f;
-  --color-brand-gold-light: #e5c36e;
-  --color-brand-gold-dark: #a47d23;
-  --color-brand-cream: #fdfbfaf5;
-  --color-brand-cream-dark: #f4efe0;
-  --color-brand-forest: #1e3322;
-  --color-brand-forest-light: #3d5a42;
-  
-  --font-serif: "Playfair Display", "Cinzel", Georgia, serif;
-  --font-sans: "Inter", "Plus Jakarta Sans", "Outfit", system-ui, -apple-system, sans-serif;
-  --font-khmer: "Kantumruy Pro", "Inter", sans-serif;
-  --font-cormorant: "Cormorant Garamond", "Cinzel", "Playfair Display", Georgia, serif;
-  --font-cinzel: "Cinzel", "Cormorant Garamond", Georgia, serif;
-  --font-inter: "Inter", "Plus Jakarta Sans", sans-serif;
-  --font-handwritten: "Great Vibes", cursive, "Cormorant Garamond", serif;
+@theme inline {
+  /* Light warm sandstone ramp */
+  --color-page: #f6f2ea;
+  --color-surface: #fdfbf7;
+  --color-raised: #efeae0;
+  --color-ink-primary: #1f1b16;
+  --color-ink-secondary: #5c5347;
+  --color-ink-muted: #786e61;
+  --color-hairline: rgba(31, 27, 22, 0.09);
+  --color-hairline-strong: rgba(31, 27, 22, 0.16);
+
+  /* Dark warm charcoal ramp */
+  --color-dark-deep: #141210;
+  --color-dark-surface: #1a1714;
+  --color-dark-raised: #25211c;
+  --color-dark-primary: #f2ece2;
+  --color-dark-secondary: #b4ab9e;
+  --color-dark-muted: #8f8679;
+  --color-dark-hairline: rgba(242, 236, 226, 0.1);
+
+  /* Accents & semantic roles */
+  --color-accent: #c59b38;
+  --color-accent-hover: #d4ad4e;
+  --color-accent-ink: #856314;
+  --color-forest: #1e3124;
+  --color-memorial: #8c2d2d;
+  --color-positive: #15803d;
+  --color-negative: #b91c1c;
+
+  /* Typography */
+  --font-sans: var(--font-instrument-sans), var(--font-kantumruy), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Base resets & typography */
 html {
   font-size: 16px;
   text-rendering: optimizeLegibility;
@@ -29,142 +45,60 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* High-performance GPU-accelerated background pattern (zero scroll repaint overhead) */
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-brand-cream);
-  color: #1a1612;
+  background-color: var(--color-page);
+  color: var(--color-ink-primary);
   overflow-x: hidden;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-  position: relative;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background-image: url('/assets/khmer_pattern_v2.png');
-  background-repeat: repeat;
-  background-size: 200px 200px;
-  pointer-events: none;
-  z-index: -1;
-  transform: translateZ(0);
-  will-change: transform;
-  opacity: 0.9;
-}
-
-/* Instant-feel hardware-accelerated page content transition */
-main {
-  animation: pageEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: opacity, transform;
-}
-
-@keyframes pageEnter {
-  from {
-    opacity: 0.7;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Focus styles for keyboard accessibility */
-:focus-visible {
-  outline: 2px solid var(--color-brand-gold);
-  outline-offset: 2px;
-}
-
-.bg-brand-cream {
-  background-color: transparent !important;
-}
-
-.font-cormorant {
-  font-family: "Cormorant Garamond", "Cinzel", "Playfair Display", Georgia, serif !important;
-  text-rendering: optimizeLegibility;
-}
-
-.font-cinzel {
-  font-family: "Cinzel", "Cormorant Garamond", Georgia, serif !important;
-  text-rendering: optimizeLegibility;
-}
-
-.font-serif {
-  font-family: "Playfair Display", "Cinzel", Georgia, serif !important;
-  text-rendering: optimizeLegibility;
-}
-
-/* Force all numeric displays to use modern lining figures with uniform baseline */
-.lining-nums {
-  font-variant-numeric: lining-nums tabular-nums !important;
-  font-feature-settings: "lnum" 1, "tnum" 1 !important;
+  line-height: 1.6;
 }
 
 h1,
 h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: "Cormorant Garamond", "Cinzel", "Playfair Display", Georgia, serif;
-  line-height: 1.25;
-  font-weight: 500;
-  text-rendering: optimizeLegibility;
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 400;
   font-variant-numeric: lining-nums;
   font-feature-settings: "lnum" 1;
 }
 
-/* GPU-accelerated Glassmorphism utilities */
-.glass {
-  background: rgba(18, 14, 10, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(197, 158, 63, 0.25);
-  transform: translateZ(0);
+.tabular-nums,
+.lining-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
 }
 
-/* Premium destination typography utilities */
-.font-handwritten { 
-  font-family: var(--font-handwritten); 
-  letter-spacing: 0.05em;
+main {
+  animation: pageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Content visibility optimization for smooth long-page scrolling */
-img {
-  content-visibility: auto;
-}
-
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--color-brand-dark);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-brand-gold);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-brand-gold-light);
-}
-
-/* Keyframes for micro-interactions */
-@keyframes fadeIn {
+@keyframes pageEnter {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.35s ease-out forwards;
+:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a1714;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #6b6257;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8f8679;
 }

@@ -1,13 +1,12 @@
 /**
- * api.js - Destination Data Service & Local Mock API (Next.js Compatible)
+ * api.js - Destination Data Service & Guestbook Persistence (Next.js Compatible)
  * Fetches destination details from /api/destinations.json with fallback data,
- * maps image keys to public photo assets, and filters by section category.
+ * and handles guestbook CRUD with bounded timeout fallback to localStorage.
  */
 
 import { supabase, isSupabaseConfigured } from "./supabase";
 import fallbackDestinations from "../../public/api/destinations.json";
 
-// Public asset paths for destination images
 const heroAngkor = "/assets/hero_angkor.png";
 const phnomPenhPalace = "/assets/phnom_penh_palace.png";
 const killingFields = "/assets/killing_fields.png";
@@ -49,13 +48,15 @@ const IMAGE_MAP = {
   "yeak-laom": yeakLaom,
 };
 
-/**
- * 1. MOCK REST API: Fetch Destinations
- * Fetches destinations with a simulated network delay and fallback JSON.
- */
-export async function fetchDestinations() {
-  await new Promise((resolve) => setTimeout(resolve, 300));
+function withTimeout(promise, ms = 2500) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Request timed out")), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
+export async function fetchDestinations() {
   let data = fallbackDestinations;
 
   if (typeof window !== "undefined") {
@@ -80,9 +81,6 @@ export async function fetchDestinations() {
   }));
 }
 
-/**
- * 2. PERSISTENT GUESTBOOK API SERVICE
- */
 const GUESTBOOK_STORAGE_KEY = "angkor_lux_guestbook_notes_v1";
 const MY_NOTES_STORAGE_KEY = "angkor_lux_my_note_ids";
 
@@ -120,7 +118,7 @@ const DEFAULT_GUESTBOOK_NOTES = [
     isLiked: false,
     isMyNote: false,
     comment:
-      "Pictures really don't do Angkor Wat justice. It's huge, beautiful, and full of history. I spent hours exploring the temples, and every corner had something amazing to see.",
+      "Pictures really don't do Angkor Wat justice. It is vast, calm at sunrise, and rich in detail across every gallery.",
   },
   {
     id: 2,
@@ -144,7 +142,7 @@ const DEFAULT_GUESTBOOK_NOTES = [
     isLiked: false,
     isMyNote: false,
     comment:
-      "We spent three days in Koh Rong Sanloem. The water was crystalline and completely quiet. Angkor Lux curated details beautifully. A must-visit destination.",
+      "We spent three days on Koh Rong Sanloem. The bay water was clear and quiet, and boat transfers from Sihanoukville were straightforward.",
   },
   {
     id: 4,
@@ -160,60 +158,7 @@ const DEFAULT_GUESTBOOK_NOTES = [
   },
 ];
 
-// DELETE (Remove a Note)
-export async function deleteGuestbookNote(noteId) {
-  if (isSupabaseConfigured && supabase) {
-    try {
-      await supabase.from("guestbook_reviews").delete().eq("id", noteId);
-      return await fetchGuestbookNotes();
-    } catch (err) {
-      console.warn("Supabase delete failed, using local fallback:", err);
-    }
-  }
-
-  try {
-    const current = await fetchGuestbookNotes();
-    const updated = current.filter((note) => note.id !== noteId);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(updated));
-    }
-    return updated;
-  } catch (err) {
-    console.error("Error deleting guestbook note:", err);
-    return null;
-  }
-}
-
-// READ (SELECT ALL REVIEWS)
-export async function fetchGuestbookNotes() {
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("guestbook_reviews")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const myNoteIds = getMyNoteIds();
-        return data.map((note) => ({
-          id: note.id,
-          name: note.name,
-          location: note.location || "Explorer",
-          stars: Number(note.stars) || 5,
-          date: note.date,
-          likes: note.likes || 0,
-          isLiked: false,
-          isMyNote: Boolean(myNoteIds.includes(note.id)),
-          comment: note.comment,
-        }));
-      }
-    } catch (err) {
-      console.warn("Supabase fetch failed, using local storage fallback:", err);
-    }
-  }
-
-  // Fallback to local storage / default mock data
-  await new Promise((resolve) => setTimeout(resolve, 300));
+function readLocalGuestbookNotes() {
   let notes = DEFAULT_GUESTBOOK_NOTES;
   if (typeof window !== "undefined") {
     try {
@@ -228,7 +173,6 @@ export async function fetchGuestbookNotes() {
       console.warn("Error loading saved guestbook notes:", err);
     }
   }
-
   const myNoteIds = getMyNoteIds();
   return notes.map((note) => ({
     ...note,
@@ -236,7 +180,63 @@ export async function fetchGuestbookNotes() {
   }));
 }
 
-// CREATE (Insert a New Review)
+export async function deleteGuestbookNote(noteId) {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      await withTimeout(
+        supabase.from("guestbook_reviews").delete().eq("id", noteId),
+      );
+      return await fetchGuestbookNotes();
+    } catch (err) {
+      console.warn("Supabase delete failed, using local fallback:", err);
+    }
+  }
+
+  try {
+    const current = readLocalGuestbookNotes();
+    const updated = current.filter((note) => note.id !== noteId);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(updated));
+    }
+    return updated;
+  } catch (err) {
+    console.error("Error deleting guestbook note:", err);
+    return null;
+  }
+}
+
+export async function fetchGuestbookNotes() {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await withTimeout(
+        supabase
+          .from("guestbook_reviews")
+          .select("*")
+          .order("created_at", { ascending: false }),
+      );
+
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const myNoteIds = getMyNoteIds();
+        return data.map((note) => ({
+          id: note.id,
+          name: note.name,
+          location: note.location || "Traveler",
+          stars: Number(note.stars) || 5,
+          date: note.date,
+          likes: note.likes || 0,
+          isLiked: false,
+          isMyNote: Boolean(myNoteIds.includes(note.id)),
+          comment: note.comment,
+        }));
+      }
+    } catch (err) {
+      console.warn("Supabase fetch failed, using local storage fallback:", err);
+    }
+  }
+
+  return readLocalGuestbookNotes();
+}
+
 export async function saveGuestbookNote(noteData) {
   const formattedDate = new Date().toLocaleDateString("en-US", {
     month: "short",
@@ -248,18 +248,16 @@ export async function saveGuestbookNote(noteData) {
     try {
       const payload = {
         name: noteData.name,
-        location: noteData.location || "Explorer",
+        location: noteData.location || "Traveler",
         stars: Number(noteData.stars) || 5,
         date: formattedDate,
         likes: 0,
         comment: noteData.comment,
       };
 
-      const { data, error } = await supabase
-        .from("guestbook_reviews")
-        .insert([payload])
-        .select()
-        .single();
+      const { data, error } = await withTimeout(
+        supabase.from("guestbook_reviews").insert([payload]).select().single(),
+      );
 
       if (!error && data) {
         addMyNoteId(data.id);
@@ -278,15 +276,13 @@ export async function saveGuestbookNote(noteData) {
     }
   }
 
-  // Fallback local save
-  await new Promise((resolve) => setTimeout(resolve, 400));
   const noteId = Date.now();
   addMyNoteId(noteId);
 
   const newNote = {
     id: noteId,
     name: noteData.name,
-    location: noteData.location || "Explorer",
+    location: noteData.location || "Traveler",
     stars: Number(noteData.stars) || 5,
     date: formattedDate,
     likes: 0,
@@ -296,7 +292,7 @@ export async function saveGuestbookNote(noteData) {
   };
 
   try {
-    const current = await fetchGuestbookNotes();
+    const current = readLocalGuestbookNotes();
     const updated = [newNote, ...current];
     if (typeof window !== "undefined") {
       localStorage.setItem(GUESTBOOK_STORAGE_KEY, JSON.stringify(updated));
@@ -308,7 +304,6 @@ export async function saveGuestbookNote(noteData) {
   }
 }
 
-// UPDATE (Upvote / Like a Note)
 export async function toggleLikeGuestbookNote(
   noteId,
   currentLikes,
@@ -318,10 +313,12 @@ export async function toggleLikeGuestbookNote(
 
   if (isSupabaseConfigured && supabase) {
     try {
-      await supabase
-        .from("guestbook_reviews")
-        .update({ likes: Math.max(0, newLikes) })
-        .eq("id", noteId);
+      await withTimeout(
+        supabase
+          .from("guestbook_reviews")
+          .update({ likes: Math.max(0, newLikes) })
+          .eq("id", noteId),
+      );
       return await fetchGuestbookNotes();
     } catch (err) {
       console.warn("Supabase upvote update failed, using local fallback:", err);
@@ -329,7 +326,7 @@ export async function toggleLikeGuestbookNote(
   }
 
   try {
-    const current = await fetchGuestbookNotes();
+    const current = readLocalGuestbookNotes();
     const updated = current.map((note) =>
       note.id === noteId
         ? {

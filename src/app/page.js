@@ -1,22 +1,21 @@
 "use client";
 
 /**
- * src/app/page.jsx - Next.js App Router Homepage
- * Features the Luxury Hero section, Kingdom Pillars navigation cards,
- * auto-rotating preview gallery, and Quick Fact statistics.
+ * src/app/page.js - Next.js App Router Homepage
+ * Editorial Cambodia travel guide featuring the Angkor Wat sunrise hero,
+ * historical context, short film showcase, three travel sectors,
+ * photo slideshow and Khmer cuisine preview.
  */
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
-// Image asset paths (public)
 const heroAngkor = "/assets/hero_angkor.png";
 const bayonBuddhaClose = "/assets/bayon_buddha_close.jpg";
 const darkSkulls = "/assets/dark_skulls.jpg";
 const yeakLaom = "/assets/yeak_laom.png";
 
-// Custom gallery preview images
 const galleryAngkor = "/assets/gallery_angkor.jpg";
 const galleryMuseum = "/assets/gallery_museum.jpg";
 const gallerySkyline = "/assets/gallery_skyline.jpg";
@@ -26,409 +25,350 @@ const galleryFood1 = "/assets/gallery_food1.jpg";
 const galleryFood2 = "/assets/gallery_food2.jpg";
 const galleryFood3 = "/assets/gallery_food3.jpg";
 
-// Array of images for the auto-rotating gallery preview
 const slideshowImages = [
   { src: galleryAngkor, label: "Angkor Wat", location: "Siem Reap Province" },
   {
     src: galleryMuseum,
     label: "National Museum",
-    location: "Phnom Penh Capital",
+    location: "Phnom Penh",
   },
   {
     src: gallerySkyline,
-    label: "Mekong River Skyline",
+    label: "Mekong River skyline",
     location: "Phnom Penh",
   },
   { src: galleryPubstreet, label: "Heritage Quarter", location: "Siem Reap" },
   {
     src: galleryMountain,
     label: "Cardamom Mountains",
-    location: "Koh Kong Wilderness",
+    location: "Koh Kong",
+  },
+];
+
+const sectors = [
+  {
+    href: "/destinations?category=cultural-tourism",
+    dotColor: "bg-accent",
+    tag: "Heritage",
+    title: "Cultural tourism",
+    description:
+      "Ancient Angkor temples, sandstone bas-reliefs, and royal Khmer architecture",
+    cta: "Explore heritage",
+    image: bayonBuddhaClose,
+    alt: "Bayon Temple smiling stone towers in Siem Reap",
+  },
+  {
+    href: "/destinations?category=dark-tourism",
+    dotColor: "bg-[#c25454]",
+    tag: "Remembrance",
+    title: "Dark tourism",
+    description:
+      "Preserved memorial grounds, historical archives, and quiet places to reflect",
+    cta: "Read history",
+    image: darkSkulls,
+    alt: "Choeung Ek memorial archive in Phnom Penh",
+  },
+  {
+    href: "/destinations?category=eco-tourism",
+    dotColor: "bg-[#6ca37b]",
+    tag: "Sanctuary",
+    title: "Eco-tourism",
+    description:
+      "Volcanic crater lakes, dense rainforests, and community-protected islands",
+    cta: "Explore nature",
+    image: yeakLaom,
+    alt: "Yeak Laom volcanic crater lake surrounded by forest in Ratanakiri",
+  },
+];
+
+const cuisineTiles = [
+  {
+    src: galleryFood1,
+    alt: "Khmer gastronomy dish with fresh herbs",
+    title: "Khmer gastronomy",
+  },
+  {
+    src: galleryFood2,
+    alt: "Traditional steamed Fish Amok in banana leaves",
+    title: "Traditional Fish Amok",
+  },
+  {
+    src: galleryFood3,
+    alt: "Cambodian night market dishes and local spices",
+    title: "Night market delicacies",
+    wide: true,
   },
 ];
 
 export default function HomePage() {
   const [slideIndex, setSlideIndex] = useState(0);
 
-  // Rotate images automatically
   useEffect(() => {
     const timer = setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % slideshowImages.length);
-    }, 4500);
+    }, 5000);
     return () => clearInterval(timer);
   }, []);
 
+  const currentSlide = slideshowImages[slideIndex];
+
   return (
-    <div className="pb-20 bg-brand-cream font-sans animate-fade-in">
-      {/* 1. Hero Block */}
-      <section className="relative h-screen flex items-center justify-center overflow-hidden">
+    <div className="bg-page font-sans">
+      {/* Hero */}
+      <section className="relative min-h-[calc(100vh-4rem)] min-h-[580px] max-h-[860px] flex items-end overflow-hidden bg-dark-deep">
         <img
           src={heroAngkor}
-          className="absolute inset-0 w-full h-full object-cover scale-105 transition-transform duration-10000 ease-out"
-          alt="Angkor Sanctuary"
+          fetchPriority="high"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+          alt="Angkor Wat temple towers reflected in lotus ponds at sunrise"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-dark/60 via-brand-dark/40 to-brand-dark/70" />
+        <div className="absolute inset-0 bg-gradient-to-t from-dark-deep/90 via-dark-deep/45 to-dark-deep/15" />
+        <div className="absolute inset-0 md:bg-gradient-to-r md:from-dark-deep/80 md:via-dark-deep/35 md:to-transparent" />
 
-        <div className="relative z-10 text-center space-y-6 sm:space-y-8 max-w-4xl px-6 md:px-12 mt-20 sm:mt-28 md:mt-32 flex flex-col items-center justify-center mx-auto">
-          <h1 className="font-['Cinzel'] flex flex-col items-center justify-center text-center text-shadow uppercase">
-            <span className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl text-white font-bold tracking-[0.2em] leading-none">
-              ANGKOR
-            </span>
-            <span className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl text-white font-medium tracking-[0.35em] uppercase mt-2">
-              LUX
-            </span>
-          </h1>
-
-          <p className="font-sans text-base sm:text-lg md:text-xl text-brand-cream-dark/95 max-w-2xl mx-auto leading-relaxed font-light">
-            Your complete travel guide to Cambodia. Discover ancient temples,
-            tropical beaches, authentic local food, and easily plan your
-            journey.
-          </p>
-
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/destinations"
-              className="bg-brand-gold hover:bg-brand-gold-light text-brand-dark px-10 py-4 text-sm sm:text-base font-bold tracking-[0.2em] uppercase rounded-full shadow-lg shadow-brand-gold/20 hover:shadow-brand-gold/40 hover:scale-[1.03] transition-all duration-300 cursor-pointer flex items-center space-x-2.5 focus-visible:ring-2 focus-visible:ring-brand-gold"
-            >
-              <span>EXPLORE DESTINATIONS</span>
-              <ArrowRight size={18} />
-            </Link>
-
-            <Link
-              href="/plan-trip"
-              className="bg-amber-950/80 hover:bg-amber-900 text-amber-200 border border-amber-500/40 hover:border-amber-400 backdrop-blur-md px-9 py-4 text-sm sm:text-base font-bold tracking-[0.2em] uppercase rounded-full hover:scale-[1.03] shadow-lg shadow-black/50 transition-all duration-300 cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-gold"
-            >
-              PLAN YOUR JOURNEY
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Experience Cambodia Introduction */}
-      <section className="bg-brand-forest text-brand-cream-dark py-24 md:py-28 border-y border-brand-gold/20 relative overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-brand-gold/10 blur-3xl pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-16 items-center">
-            {/* Left Column */}
-            <div className="md:col-span-5 space-y-4">
-              <span className="text-brand-gold text-xs sm:text-sm tracking-[0.3em] uppercase block font-semibold">
-                — KINGDOM OF WONDER —
-              </span>
-              <h2 className="font-cormorant text-4xl sm:text-5xl md:text-6xl text-white font-light tracking-wide uppercase leading-tight">
-                Discover <br className="hidden md:block" /> Cambodia’s Story
-              </h2>
-
-              {/* Diamond Ornament Divider */}
-              <div className="flex items-center space-x-3 pt-3">
-                <div className="w-2 h-2 rotate-45 bg-brand-gold" />
-                <div className="h-[1px] w-28 bg-gradient-to-r from-brand-gold/60 to-transparent" />
-              </div>
-            </div>
-
-            {/* Right Column */}
-            <div className="md:col-span-7 border-l-2 border-brand-gold/30 pl-8 md:pl-12 py-3 space-y-5">
-              <p className="font-sans text-base sm:text-lg md:text-xl text-brand-cream-dark/95 leading-relaxed font-light">
-                Cambodia is a country full of history, friendly people, and
-                beautiful places to explore. Long ago, it was the center of the
-                powerful Khmer Empire, which built famous temples like Angkor
-                Wat. Today, you can explore ancient temples, enjoy local food,
-                relax on beautiful beaches, and discover green forests.
-              </p>
-              <p className="font-handwritten text-brand-gold text-xl sm:text-2xl md:text-3xl">
-                Rich history, beautiful nature, and warm Khmer smiles everywhere
-                you go.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Cinematic Cambodia Video Showcase */}
-      <section className="py-20 bg-brand-cream relative overflow-hidden">
-        <div className="max-w-5xl mx-auto px-6 md:px-12 space-y-8">
-          <div className="text-center space-y-3">
-            <span className="text-brand-gold-dark text-xs sm:text-sm tracking-[0.3em] uppercase block font-semibold">
-              — CINEMATIC SHOWCASE —
-            </span>
-            <h2 className="font-cormorant text-3xl sm:text-4xl md:text-5xl text-brand-dark tracking-wide uppercase">
-              Experience the Magic of Cambodia
-            </h2>
-            <div className="w-20 h-[1px] bg-brand-gold mx-auto" />
-            <p className="font-sans text-base sm:text-lg md:text-xl text-stone-700 max-w-2xl mx-auto leading-relaxed font-normal">
-              A brief video showcase highlighting the ancient heritage, vibrant
-              cultures, and natural beauty awaiting your journey.
-            </p>
-          </div>
-
-          <div className="relative rounded-3xl overflow-hidden border-2 border-brand-gold/30 shadow-2xl bg-brand-dark aspect-video">
-            <iframe
-              src="https://www.youtube.com/embed/RTAP1Nk9fEE?autoplay=1&mute=1&loop=1&playlist=RTAP1Nk9fEE&rel=0"
-              title="Cambodia Showcase Video"
-              loading="lazy"
-              allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              className="w-full h-full object-cover"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Journey Sectors with Banners */}
-      <section className="py-24 md:py-28 max-w-7xl mx-auto px-6 md:px-12 space-y-16">
-        <div className="text-center space-y-3">
-          <span className="text-brand-gold-dark text-xs sm:text-sm tracking-[0.3em] uppercase block font-semibold">
-            — Featured Journey —
-          </span>
-          <h2 className="font-cormorant text-3xl sm:text-4xl md:text-5xl text-brand-dark tracking-wide uppercase">
-            DISCOVER CAMBODIA
-          </h2>
-          <div className="w-20 h-[1px] bg-brand-gold mx-auto" />
-          <p className="font-sans text-base sm:text-lg md:text-xl text-stone-700 max-w-2xl mx-auto leading-relaxed font-normal">
-            Explore Cambodia's rich history, breathtaking temples, vibrant
-            culture, and beautiful natural landscapes.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Card 1: Cultural */}
-          <Link
-            href="/destinations?category=cultural-tourism"
-            className="relative overflow-hidden rounded-2xl aspect-[4/5] group cursor-pointer border border-brand-gold/25 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 block"
-          >
-            <span className="absolute top-5 left-5 bg-brand-gold text-brand-dark backdrop-blur-md px-4 py-1.5 text-xs font-bold tracking-[0.2em] uppercase z-10 rounded-full border-none outline-none ring-0">
-              Heritage
-            </span>
-            <img
-              src={bayonBuddhaClose}
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              alt="Cultural Tourism"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/45 to-transparent flex flex-col justify-end p-8 space-y-2">
-              <h3 className="font-cormorant text-2xl md:text-3xl text-white uppercase tracking-wider">
-                Cultural Tourism
-              </h3>
-              <p className="text-sm sm:text-base font-normal text-brand-cream-dark/95 leading-relaxed">
-                Discover ancient temples, traditional Apsara dances, and rich
-                local crafts.
-              </p>
-              <div className="pt-2 flex items-center text-brand-gold text-xs sm:text-sm font-semibold uppercase tracking-wider group-hover:translate-x-1 transition-transform">
-                <span>Explore Heritage</span>
-                <ChevronRight size={16} className="ml-1" />
-              </div>
-            </div>
-          </Link>
-
-          {/* Card 2: Dark */}
-          <Link
-            href="/destinations?category=dark-tourism"
-            className="relative overflow-hidden rounded-2xl aspect-[4/5] group cursor-pointer border border-brand-gold/25 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 block"
-          >
-            <span className="absolute top-5 left-5 bg-[#8B1E1E] text-white backdrop-blur-md px-4 py-1.5 text-xs font-bold tracking-[0.2em] uppercase z-10 rounded-full border-none outline-none ring-0">
-              Reflection
-            </span>
-            <img
-              src={darkSkulls}
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              alt="Historical Reflection"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/45 to-transparent flex flex-col justify-end p-8 space-y-2">
-              <h3 className="font-cormorant text-2xl md:text-3xl text-white uppercase tracking-wider">
-                Dark Tourism
-              </h3>
-              <p className="text-sm sm:text-base font-normal text-brand-cream-dark/95 leading-relaxed">
-                Meaningful historic sites, inspiring stories of strength, and
-                peaceful places to remember.
-              </p>
-              <div className="pt-2 flex items-center text-brand-gold text-xs sm:text-sm font-semibold uppercase tracking-wider group-hover:translate-x-1 transition-transform">
-                <span>Learn History</span>
-                <ChevronRight size={16} className="ml-1" />
-              </div>
-            </div>
-          </Link>
-
-          {/* Card 3: Eco */}
-          <Link
-            href="/destinations?category=eco-tourism"
-            className="relative overflow-hidden rounded-2xl aspect-[4/5] group cursor-pointer border border-brand-gold/25 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 block"
-          >
-            <span className="absolute top-5 left-5 bg-brand-forest text-white backdrop-blur-md px-4 py-1.5 text-xs font-bold tracking-[0.2em] uppercase z-10 rounded-full border-none outline-none ring-0">
-              Sanctuary
-            </span>
-            <img
-              src={yeakLaom}
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              alt="Eco Tourism"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/95 via-brand-dark/45 to-transparent flex flex-col justify-end p-8 space-y-2">
-              <h3 className="font-cormorant text-2xl md:text-3xl text-white uppercase tracking-wider">
-                Eco Tourism
-              </h3>
-              <p className="text-sm sm:text-base font-normal text-brand-cream-dark/95 leading-relaxed">
-                Beautiful crater lakes, lush rainforests, and protected tropical
-                islands.
-              </p>
-              <div className="pt-2 flex items-center text-brand-gold text-xs sm:text-sm font-semibold uppercase tracking-wider group-hover:translate-x-1 transition-transform">
-                <span>Explore Nature</span>
-                <ChevronRight size={16} className="ml-1" />
-              </div>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {/* 4. Wonders Captured Slideshow */}
-      <section className="py-24 max-w-7xl mx-auto px-6 md:px-12 space-y-12">
-        <div className="text-center space-y-3">
-          <span className="text-brand-gold-dark text-xs sm:text-sm tracking-[0.3em] uppercase block font-semibold">
-            — VISUAL HIGHLIGHTS —
-          </span>
-          <h2 className="font-cormorant text-3xl sm:text-4xl md:text-5xl text-brand-dark tracking-wide uppercase">
-            Wonders Captured
-          </h2>
-          <div className="w-16 h-[1px] bg-brand-gold mx-auto" />
-          <p className="font-sans text-base sm:text-lg md:text-xl text-stone-700 max-w-2xl mx-auto mt-2 leading-relaxed font-normal">
-            A glimpse into the stunning scenery, rich culture, and authentic
-            flavors of Cambodia.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Main Slideshow Frame: Cambodian Destinations */}
-          <div className="lg:col-span-6 relative rounded-2xl overflow-hidden aspect-[4/3] border border-brand-gold/25 shadow-xl group">
-            <span className="absolute top-4 left-4 bg-brand-gold text-brand-dark backdrop-blur-md px-3.5 py-1 text-xs font-bold tracking-[0.15em] uppercase rounded-full shadow border border-brand-gold z-10 flex items-center space-x-1">
-              <span>CAMBODIAN DESTINATION</span>
-            </span>
-
-            <img
-              src={slideshowImages[slideIndex].src}
-              loading="lazy"
-              alt={slideshowImages[slideIndex].label}
-              className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/90 via-transparent to-transparent" />
-
-            <div className="absolute bottom-6 left-6 right-6 flex justify-between items-end text-white">
-              <div>
-                <span className="text-brand-gold text-xs uppercase font-bold tracking-widest block">
-                  {slideshowImages[slideIndex].location}
-                </span>
-                <h3 className="font-cormorant text-xl sm:text-2xl font-normal uppercase tracking-wider">
-                  {slideshowImages[slideIndex].label}
-                </h3>
-              </div>
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-6 md:px-8 pb-16 pt-24">
+          <div className="max-w-2xl">
+            <h1 className="font-serif text-5xl sm:text-6xl md:text-7xl text-dark-primary font-bold tracking-[-0.02em] leading-[1.04]">
+              Discover the Best of Cambodia
+            </h1>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                href="/gallery"
-                className="bg-brand-gold/90 hover:bg-brand-gold text-brand-dark px-4 py-2 text-xs font-bold tracking-widest uppercase rounded-full shadow transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-gold"
+                href="/destinations"
+                className="h-11 px-5 rounded-lg bg-accent hover:bg-accent-hover text-dark-surface text-sm font-medium inline-flex items-center gap-2 transition-[background-color,transform] duration-150 active:scale-[0.98]"
               >
-                View Gallery
+                <span>Explore destinations</span>
+                <ArrowRight size={16} strokeWidth={1.5} />
+              </Link>
+              <Link
+                href="/plan-trip"
+                className="h-11 px-5 rounded-lg bg-dark-raised/90 hover:bg-dark-raised text-dark-primary border border-dark-hairline text-sm font-medium inline-flex items-center transition-colors duration-150"
+              >
+                Estimate trip cost
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
 
-            {/* Slide indicators (Slide dots)*/}
-            <div className="absolute top-4 right-4 flex space-x-1.5 z-10">
-              {slideshowImages.map((_, idx) => (
+      {/* 01: Cambodia's Story */}
+      <section className="bg-forest text-dark-primary py-20 md:py-24 border-y border-dark-hairline">
+        <div className="max-w-7xl mx-auto px-6 md:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-12 items-center">
+            <div className="md:col-span-5">
+              <div className="w-fit space-y-3 text-center">
+                <h2 className="font-serif text-4xl sm:text-5xl text-dark-primary font-normal leading-[1.1]">
+                  Cambodia&apos;s origin
+                </h2>
+                <div className="flex items-center justify-center gap-3">
+                  <span className="text-xs text-dark-secondary">
+                    Kingdom of Wonder
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="md:col-span-7 border-l border-dark-hairline pl-6 md:pl-10 space-y-4">
+              <p className="text-base sm:text-lg text-dark-primary/90 leading-relaxed">
+                Long ago, Cambodia stood at the center of the Khmer Empire,
+                which built enduring sandstone complexes from Angkor Wat to
+                Preah Vihear.
+              </p>
+              <p className="text-base text-dark-secondary leading-relaxed">
+                Today, Cambodia offers everything from ancient temples and
+                tropical islands to historic sites in Phnom Penh and lush
+                mountain rainforests.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 02: Video Showcase */}
+      <section className="py-20 md:py-24 max-w-7xl mx-auto px-6 md:px-8 space-y-8">
+        <div className="max-w-2xl space-y-3">
+          <h2 className="font-serif text-3xl sm:text-4xl text-ink-primary font-normal leading-tight">
+            Angkor Wat's Footage
+          </h2>
+          <div className="flex items-center gap-3">
+            <span className="w-16 h-px bg-accent" />
+          </div>
+        </div>
+
+        <div className="relative rounded-2xl overflow-hidden border border-hairline bg-dark-deep aspect-video">
+          <iframe
+            src="https://www.youtube.com/embed/RTAP1Nk9fEE?rel=0"
+            title="Cambodia landscape and temple film"
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            className="w-full h-full"
+          />
+        </div>
+      </section>
+
+      {/* 03: Three Travel Sectors */}
+      <section className="py-20 md:py-24 max-w-7xl mx-auto px-6 md:px-8 border-t border-hairline space-y-12">
+        <div className="max-w-2xl space-y-3">
+          <h2 className="font-serif text-3xl sm:text-4xl text-ink-primary font-normal leading-tight">
+            Explore by theme
+          </h2>
+          <p className="text-base text-ink-secondary leading-relaxed">
+            Ancient Khmer monuments, places of remembrance, and protected
+            ecosystems
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {sectors.map((sector) => (
+            <Link
+              key={sector.href}
+              href={sector.href}
+              className="relative overflow-hidden rounded-xl aspect-[4/5] border border-hairline hover:border-hairline-strong bg-dark-deep group block transition-colors duration-150"
+            >
+              <img
+                src={sector.image}
+                loading="lazy"
+                className="w-full h-full object-cover"
+                alt={sector.alt}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-dark-deep/95 via-dark-deep/45 to-transparent flex flex-col justify-end p-6 space-y-2">
+                <h3 className="font-serif text-2xl sm:text-3xl text-dark-primary font-normal">
+                  {sector.title}
+                </h3>
+                <p className="text-sm text-dark-secondary leading-relaxed">
+                  {sector.description}
+                </p>
+                <div className="pt-2 inline-flex items-center gap-1.5 text-sm font-medium text-accent group-hover:text-accent-hover transition-colors duration-150">
+                  <span>{sector.cta}</span>
+                  <ChevronRight size={16} strokeWidth={1.5} />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 04: Visual Highlights */}
+      <section className="py-20 md:py-24 max-w-7xl mx-auto px-6 md:px-8 border-t border-hairline space-y-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-3">
+            <h2 className="font-serif text-3xl sm:text-4xl text-ink-primary font-normal leading-tight">
+              Wonders Captured
+            </h2>
+            <div className="flex items-center gap-3">
+              <span className="w-16 h-px bg-accent" />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Slideshow */}
+          <div className="lg:col-span-7 relative rounded-xl overflow-hidden aspect-[4/3] border border-hairline bg-dark-deep">
+            <img
+              src={currentSlide.src}
+              loading="lazy"
+              alt={`${currentSlide.label} in ${currentSlide.location}`}
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-dark-deep/90 via-dark-deep/20 to-transparent" />
+
+            <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4 text-dark-primary">
+              <div className="space-y-1">
+                <span className="text-xs text-dark-secondary block">
+                  {currentSlide.location}
+                </span>
+                <h3 className="font-serif text-2xl sm:text-3xl font-normal text-dark-primary">
+                  {currentSlide.label}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-mono text-xs text-dark-secondary tabular-nums mr-1">
+                  {String(slideIndex + 1).padStart(2, "0")} /{" "}
+                  {String(slideshowImages.length).padStart(2, "0")}
+                </span>
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => setSlideIndex(idx)}
-                  className={`w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-                    idx === slideIndex
-                      ? "bg-brand-gold scale-125"
-                      : "bg-white/60"
+                  onClick={() =>
+                    setSlideIndex((prev) =>
+                      prev === 0 ? slideshowImages.length - 1 : prev - 1,
+                    )
+                  }
+                  className="w-9 h-9 rounded-lg bg-dark-surface/85 hover:bg-dark-surface border border-dark-hairline text-dark-primary flex items-center justify-center transition-colors duration-150 cursor-pointer"
+                  aria-label="Previous highlight"
+                >
+                  <ChevronLeft size={16} strokeWidth={1.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSlideIndex((prev) => (prev + 1) % slideshowImages.length)
+                  }
+                  className="w-9 h-9 rounded-lg bg-dark-surface/85 hover:bg-dark-surface border border-dark-hairline text-dark-primary flex items-center justify-center transition-colors duration-150 cursor-pointer"
+                  aria-label="Next highlight"
+                >
+                  <ChevronRight size={16} strokeWidth={1.5} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Khmer Cuisine Tiles */}
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-hairline">
+              <span className="text-sm font-medium text-ink-primary">
+                Khmer cuisine
+              </span>
+              <span className="font-mono text-xs text-ink-muted tabular-nums">
+                3 dishes
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-grow">
+              {cuisineTiles.map((tile) => (
+                <Link
+                  key={tile.title}
+                  href="/gallery"
+                  className={`rounded-xl overflow-hidden border border-hairline hover:border-hairline-strong bg-dark-deep relative block transition-colors duration-150 ${
+                    tile.wide ? "sm:col-span-2 min-h-44" : "min-h-44"
                   }`}
-                  aria-label={`Slide ${idx + 1}`}
-                />
+                >
+                  <img
+                    src={tile.src}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                    alt={tile.alt}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-dark-deep/85 via-dark-deep/15 to-transparent" />
+                  <span className="absolute bottom-3 left-4 text-sm font-medium text-dark-primary">
+                    {tile.title}
+                  </span>
+                </Link>
               ))}
             </div>
           </div>
-
-          {/* Right Preview Grid: Cambodian Food */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-brand-gold/25">
-              <span className="text-brand-gold-dark text-xs sm:text-sm font-bold tracking-[0.2em] uppercase flex items-center space-x-1.5">
-                <span>CAMBODIAN FOOD & CUISINE</span>
-              </span>
-              <span className="text-sm text-brand-dark/75 uppercase font-sans">
-                Local Dishes
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Link
-                href="/gallery"
-                className="rounded-xl overflow-hidden h-44 border border-brand-gold/20 shadow-sm group cursor-pointer relative block"
-              >
-                <img
-                  src={galleryFood1}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  alt="Khmer Gastronomy"
-                />
-                <div className="absolute inset-0 bg-brand-dark/30 group-hover:bg-brand-dark/15 transition-colors" />
-                <span className="absolute bottom-3 left-3 text-white text-xs font-bold tracking-widest uppercase bg-brand-dark/80 backdrop-blur-xs px-3 py-1 rounded border border-brand-gold/30">
-                  Khmer Gastronomy
-                </span>
-              </Link>
-
-              <Link
-                href="/gallery"
-                className="rounded-xl overflow-hidden h-44 border border-brand-gold/20 shadow-sm group cursor-pointer relative block"
-              >
-                <img
-                  src={galleryFood2}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  alt="Fish Amok"
-                />
-                <div className="absolute inset-0 bg-brand-dark/30 group-hover:bg-brand-dark/15 transition-colors" />
-                <span className="absolute bottom-3 left-3 text-white text-xs font-bold tracking-widest uppercase bg-brand-dark/80 backdrop-blur-xs px-3 py-1 rounded border border-brand-gold/30">
-                  Traditional Amok
-                </span>
-              </Link>
-
-              <Link
-                href="/gallery"
-                className="sm:col-span-2 rounded-xl overflow-hidden h-44 border border-brand-gold/20 shadow-sm group cursor-pointer relative block"
-              >
-                <img
-                  src={galleryFood3}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  alt="Street Food Market"
-                />
-                <div className="absolute inset-0 bg-brand-dark/30 group-hover:bg-brand-dark/15 transition-colors" />
-                <span className="absolute bottom-3 left-3 text-white text-xs font-bold tracking-widest uppercase bg-brand-dark/80 backdrop-blur-xs px-3 py-1 rounded border border-brand-gold/30">
-                  Night Market Delicacies
-                </span>
-              </Link>
-            </div>
-          </div>
+        </div>
+        <div className="flex justify-center">
+          <Link
+            href="/gallery"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-ink hover:text-ink-primary transition-colors duration-150"
+          >
+            <span>Open full gallery</span>
+            <ArrowRight size={16} strokeWidth={1.5} />
+          </Link>
         </div>
       </section>
 
-      {/* Quote Banner Section */}
-      <section className="py-14 sm:py-20 md:py-24 text-center relative overflow-hidden">
-        <div className="max-w-4xl mx-auto px-6 space-y-4">
-          <div className="flex items-center justify-center space-x-4">
-            <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-r from-transparent to-brand-gold/60" />
-            <span className="text-brand-gold font-serif text-base sm:text-lg tracking-widest">
-              ❖
-            </span>
-            <span className="h-[1px] w-12 sm:w-20 bg-gradient-to-l from-transparent to-brand-gold/60" />
-          </div>
-
-          <blockquote className="font-serif text-2xl sm:text-4xl md:text-5xl text-brand-dark italic font-normal tracking-wide leading-tight px-4">
-            “Every moment in Cambodia is a masterpiece.”
-          </blockquote>
-
-          <div className="flex items-center justify-center space-x-4 pt-1">
-            <span className="h-[1px] w-24 sm:w-36 bg-gradient-to-r from-transparent via-brand-gold/40 to-transparent" />
-          </div>
-        </div>
+      {/* Closing Editorial Note */}
+      <section className="py-16 md:py-20 max-w-4xl mx-auto px-6 md:px-8 border-t border-hairline">
+        <h2 className="font-serif text-3xl sm:text-4xl text-ink-primary font-normal leading-tight">
+          Quotes
+        </h2>
+        <div className="w-12 h-px bg-accent mb-6" />
+        <p className="font-serif text-2xl sm:text-3xl text-ink-primary font-normal leading-snug">
+          From the 12th-century sandstone galleries of Angkor to the quiet
+          rainforests of the Cardamoms and the living memory of Phnom Penh,
+          Cambodia rewards slow travel.
+        </p>
       </section>
     </div>
   );

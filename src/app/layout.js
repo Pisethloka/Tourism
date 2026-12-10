@@ -1,38 +1,68 @@
 import "./globals.css";
+import {
+  Instrument_Sans,
+  Cormorant_Garamond,
+  IBM_Plex_Mono,
+  Kantumruy_Pro,
+} from "next/font/google";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { GlobalCTA } from "../components/GlobalCTA";
 
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-instrument-sans",
+  display: "swap",
+});
+
+const cormorantGaramond = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-ibm-plex-mono",
+  display: "swap",
+});
+
+const kantumruyPro = Kantumruy_Pro({
+  subsets: ["khmer", "latin"],
+  weight: ["400", "500"],
+  variable: "--font-kantumruy",
+  display: "swap",
+});
+
 export const metadata = {
   metadataBase: new URL("https://angkorlux.com"),
-  title: "Angkor Lux | The Kingdom of Wonder Tourism Portal",
+  title: "Angkor Lux — Cambodia Travel Guide & Trip Planner",
   description:
-    "Curating the most exclusive journeys through Cambodia. Discover ancient Angkor temples, crystal island waters, rich history, and authentic Khmer cultural heritage.",
+    "Explore Cambodian temples, historical memorials, wildlife sanctuaries, regional maps, and estimate your trip cost by day and group size.",
   icons: {
     icon: "/favicon.png",
   },
   openGraph: {
-    title: "Angkor Lux | The Kingdom of Wonder Tourism Portal",
+    title: "Angkor Lux — Cambodia Travel Guide & Trip Planner",
     description:
-      "Curating the most exclusive journeys through Cambodia. Discover ancient Angkor temples, crystal island waters, and authentic Khmer cultural heritage.",
+      "Explore Cambodian temples, historical memorials, wildlife sanctuaries, regional maps, and estimate your trip cost by day and group size.",
     images: ["/assets/hero_angkor.png"],
   },
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className="scroll-smooth">
-      <body className="min-h-screen flex flex-col bg-brand-cream text-brand-dark selection:bg-brand-gold selection:text-brand-dark font-sans antialiased">
-        {/* Floating Navbar */}
+    <html
+      lang="en"
+      className={`${instrumentSans.variable} ${cormorantGaramond.variable} ${ibmPlexMono.variable} ${kantumruyPro.variable} scroll-smooth`}
+    >
+      <body className="min-h-screen flex flex-col bg-page text-ink-primary selection:bg-accent/25 selection:text-ink-primary font-sans antialiased">
         <Navbar />
-
-        {/* Dynamic App Router Page Content */}
         <main className="flex-grow">{children}</main>
-
-        {/* Global Call to Action Banner */}
         <GlobalCTA />
-
-        {/* Footer */}
         <Footer />
       </body>
     </html>

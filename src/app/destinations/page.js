@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * src/app/destinations/page.jsx - Next.js App Router Destinations Page
- * Renders categorized destination cards (Cultural Heritage, Historical Reflection, Natural Wonders),
- * interactive modal expansion for deep destination guides, and seamless filtering hooks.
+ * src/app/destinations/page.js - Next.js App Router Destinations Page
+ * Categorized Cambodian destination guide with inline card expansion.
  */
 
 import {
@@ -31,8 +30,29 @@ import {
 } from "lucide-react";
 import { fetchDestinations } from "../../services/api";
 
-// Hero Banner Image
 const heroAngkor = "/assets/hero_angkor.png";
+
+function getBadgeDotClass(category = "") {
+  const upper = category.toUpperCase();
+  if (
+    upper.includes("DARK") ||
+    upper.includes("HISTORIC") ||
+    upper.includes("MEMORIAL") ||
+    upper.includes("REFLECTION")
+  ) {
+    return "bg-[#c25454]";
+  }
+  if (
+    upper.includes("ECO") ||
+    upper.includes("SANCTUARY") ||
+    upper.includes("WILDERNESS") ||
+    upper.includes("COASTAL") ||
+    upper.includes("TONLE")
+  ) {
+    return "bg-[#6ca37b]";
+  }
+  return "bg-accent";
+}
 
 function DestinationsContent() {
   const searchParams = useSearchParams();
@@ -48,10 +68,8 @@ function DestinationsContent() {
     eco: false,
   });
 
-  // Track currently expanded card ID for inline opening right where clicked
   const [expandedCardId, setExpandedCardId] = useState(null);
 
-  // Fetch data on component mount
   useEffect(() => {
     let isMounted = true;
     async function loadData() {
@@ -64,7 +82,7 @@ function DestinationsContent() {
         }
       } catch {
         if (isMounted) {
-          setError("Failed to fetch destinations from API. Please try again.");
+          setError("Could not load destinations. Please try again.");
         }
       } finally {
         if (isMounted) {
@@ -79,7 +97,6 @@ function DestinationsContent() {
     };
   }, []);
 
-  // Handle Hash/URL Category Section Auto-Expand
   useEffect(() => {
     if (!activeSection) return;
     const timer = setTimeout(() => {
@@ -97,7 +114,6 @@ function DestinationsContent() {
   const toggleCard = useCallback(
     (destId) => {
       if (expandedCardId === destId) {
-        // 1. If user clicks the already open card -> close it
         setExpandedCardId(null);
         setTimeout(() => {
           const el = document.getElementById(`card-${destId}`);
@@ -106,9 +122,7 @@ function DestinationsContent() {
           }
         }, 30);
       } else {
-        // 2. Open the new card
         setExpandedCardId(destId);
-        // 3. Smoothly center the expanded card in the user's viewport
         setTimeout(() => {
           const el = document.getElementById(`card-${destId}`);
           if (el) {
@@ -157,7 +171,9 @@ function DestinationsContent() {
     () =>
       destinations.filter(
         (d) =>
+          d.category === "Eco-tourism" ||
           d.category === "Ecotravel" ||
+          d.category === "Coastal" ||
           d.category === "Tonle Sap" ||
           d.category === "Sanctuary" ||
           d.category === "Marine Eco" ||
@@ -169,71 +185,100 @@ function DestinationsContent() {
   );
 
   return (
-    <div className="pb-20 bg-brand-cream font-sans animate-fade-in">
-      {/* Hero Header Banner */}
-      <section className="relative h-96 flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img
-            src={heroAngkor}
-            alt="Angkor Wat Banner"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-brand-dark/50" />
-        </div>
-        <div className="relative z-10 text-center space-y-3 mt-12">
-          <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl text-white tracking-widest font-normal uppercase animate-fade-in">
-            Explore Our Destinations
-          </h1>
-          <p className="font-sans font-medium text-amber-300 text-xl sm:text-2xl tracking-wide">
-            Discover the rich history, culture, and nature of Cambodia
-          </p>
-        </div>
-      </section>
-
-      {/* Main Grid Content */}
-      <div className="max-w-7xl mx-auto px-6 md:px-12 py-16 space-y-20">
-        {/* Loading Spinner */}
-        {loading && (
-          <div className="py-20 text-center space-y-4">
-            <Loader2
-              size={36}
-              className="animate-spin text-brand-gold mx-auto"
-            />
-            <p className="font-serif text-lg text-brand-dark tracking-wide">
-              Loading Destinations...
+    <div className="pb-20 bg-page font-sans">
+      {/* Editorial Page Header */}
+      <header className="max-w-7xl mx-auto px-6 md:px-8 pt-12 pb-10 border-b border-hairline">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs text-accent-ink tabular-nums">
+                01
+              </span>
+              <span className="w-8 h-px bg-accent" />
+              <span className="text-xs text-ink-muted">Cambodia guide</span>
+            </div>
+            <h1 className="font-serif text-4xl sm:text-5xl text-ink-primary font-normal tracking-[-0.02em] leading-[1.08]">
+              Destinations
+            </h1>
+            <p className="text-base sm:text-lg text-ink-secondary leading-relaxed">
+              Twelve historic temples, memorial museums, mountain stations, and
+              protected sanctuaries across Cambodia
             </p>
+          </div>
+
+          <nav className="flex flex-wrap items-center gap-2">
+            <a
+              href="#cultural-tourism"
+              className="h-9 px-3.5 rounded-lg bg-surface hover:bg-raised border border-hairline text-sm text-ink-secondary hover:text-ink-primary inline-flex items-center transition-colors duration-150"
+            >
+              Cultural heritage
+            </a>
+            <a
+              href="#dark-tourism"
+              className="h-9 px-3.5 rounded-lg bg-surface hover:bg-raised border border-hairline text-sm text-ink-secondary hover:text-ink-primary inline-flex items-center transition-colors duration-150"
+            >
+              Historical remembrance
+            </a>
+            <a
+              href="#eco-tourism"
+              className="h-9 px-3.5 rounded-lg bg-surface hover:bg-raised border border-hairline text-sm text-ink-secondary hover:text-ink-primary inline-flex items-center transition-colors duration-150"
+            >
+              Nature and wildlife
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-6 md:px-8 py-14 space-y-20">
+        {loading && (
+          <div className="py-16 text-center space-y-3">
+            <Loader2
+              size={24}
+              strokeWidth={1.5}
+              className="animate-spin text-accent-ink mx-auto"
+            />
+            <p className="text-sm text-ink-secondary">Loading destinations</p>
           </div>
         )}
 
-        {/* Error State */}
         {error && !loading && (
-          <div className="py-12 bg-red-900/10 border border-red-800/30 rounded-xl text-center space-y-3 p-6">
-            <p className="text-red-800 font-semibold">{error}</p>
+          <div className="py-10 bg-surface border border-negative/30 rounded-xl text-center space-y-4 p-6">
+            <p className="text-sm font-medium text-negative">{error}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-brand-gold text-brand-dark text-xs sm:text-sm font-bold uppercase rounded"
+              className="h-9 px-4 rounded-lg bg-accent hover:bg-accent-hover text-dark-surface text-sm font-medium transition-colors duration-150 cursor-pointer"
             >
-              Retry API Request
+              Retry
             </button>
           </div>
         )}
 
         {!loading && !error && (
           <>
-            {/* 1. Cultural & Heritage */}
-            <section id="cultural-tourism" className="space-y-6">
-              <div className="border-b border-brand-gold/15 pb-2">
-                <span className="text-xs font-bold text-brand-gold-dark uppercase tracking-widest block font-mono">
-                  KHMER LEGACY & TEMPLES
+            {/* 01: Cultural Heritage */}
+            <section id="cultural-tourism" className="space-y-8 scroll-mt-24">
+              <div className="border-b border-hairline pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs text-accent-ink tabular-nums">
+                      01
+                    </span>
+                    <span className="w-6 h-px bg-accent" />
+                    <span className="text-xs text-ink-muted">
+                      Khmer legacy and temples
+                    </span>
+                  </div>
+                  <h2 className="font-serif text-3xl text-ink-primary font-normal">
+                    Cultural heritage
+                  </h2>
+                </div>
+                <span className="font-mono text-xs text-ink-muted tabular-nums">
+                  {culturalDests.length} sites
                 </span>
-                <h2 className="font-serif text-2xl md:text-3xl text-brand-dark tracking-wide uppercase">
-                  CULTURAL & HERITAGE
-                </h2>
               </div>
 
-              {/* Initial Cultural Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {culturalDests.slice(0, 2).map((item) => (
                   <DestinationCard
                     key={item.id}
@@ -245,9 +290,8 @@ function DestinationsContent() {
                 ))}
               </div>
 
-              {/* Expanded Cultural Cards */}
               {expandedSections.cultural && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8 animate-fade-in">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {culturalDests.slice(2).map((item) => (
                     <DestinationCard
                       key={item.id}
@@ -260,43 +304,54 @@ function DestinationsContent() {
                 </div>
               )}
 
-              {/* Toggle Button */}
-              <div className="flex justify-center pt-6">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedSections((prev) => ({
-                      ...prev,
-                      cultural: !prev.cultural,
-                    }))
-                  }
-                  className="flex items-center space-x-2.5 bg-brand-gold hover:bg-brand-gold-light text-brand-dark px-9 py-3.5 text-xs sm:text-sm font-bold tracking-[0.2em] uppercase transition-all duration-300 rounded-full cursor-pointer shadow-lg shadow-brand-gold/30 hover:shadow-brand-gold/50 hover:scale-105 active:scale-95 border border-brand-gold-dark/20"
-                >
-                  <span>
-                    {expandedSections.cultural ? "Show Less" : "Show More"}
-                  </span>
-                  {expandedSections.cultural ? (
-                    <ChevronUp size={16} />
-                  ) : (
-                    <ChevronDown size={16} />
-                  )}
-                </button>
-              </div>
+              {culturalDests.length > 2 && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedSections((prev) => ({
+                        ...prev,
+                        cultural: !prev.cultural,
+                      }))
+                    }
+                    className="h-10 px-5 rounded-lg bg-surface hover:bg-raised text-ink-primary border border-hairline-strong text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+                  >
+                    <span>
+                      {expandedSections.cultural ? "Show less" : "Show more"}
+                    </span>
+                    {expandedSections.cultural ? (
+                      <ChevronUp size={16} strokeWidth={1.5} />
+                    ) : (
+                      <ChevronDown size={16} strokeWidth={1.5} />
+                    )}
+                  </button>
+                </div>
+              )}
             </section>
 
-            {/* 2. Historical Reflection */}
-            <section id="dark-tourism" className="space-y-6">
-              <div className="border-b border-red-800/15 pb-2">
-                <span className="text-xs font-bold text-red-800 uppercase tracking-widest block font-mono">
-                  MEMORIAL & REMEMBRANCE
+            {/* 02: Historical Remembrance */}
+            <section id="dark-tourism" className="space-y-8 scroll-mt-24">
+              <div className="border-b border-hairline pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs text-accent-ink tabular-nums">
+                      02
+                    </span>
+                    <span className="w-6 h-px bg-accent" />
+                    <span className="text-xs text-ink-muted">
+                      Memorial and remembrance
+                    </span>
+                  </div>
+                  <h2 className="font-serif text-3xl text-ink-primary font-normal">
+                    Historical remembrance
+                  </h2>
+                </div>
+                <span className="font-mono text-xs text-ink-muted tabular-nums">
+                  {darkDests.length} sites
                 </span>
-                <h2 className="font-serif text-2xl md:text-3xl text-brand-dark tracking-wide uppercase">
-                  HISTORICAL REFLECTION
-                </h2>
               </div>
 
-              {/* All Dark Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {darkDests.map((item) => (
                   <DestinationCard
                     key={item.id}
@@ -308,41 +363,41 @@ function DestinationsContent() {
                 ))}
               </div>
 
-              {/* Historical Context Quote Box */}
-              <div className="bg-transparent text-brand-dark border-l-4 border-red-800/80 pl-6 sm:pl-8 py-4 my-6 relative">
-                <div className="flex items-start space-x-4 relative z-10">
-                  <span className="font-serif text-4xl sm:text-5xl text-brand-gold-dark leading-none select-none shrink-0 mt-1">
-                    “
-                  </span>
-                  <div className="space-y-3 font-sans">
-                    <p className="text-lg sm:text-base text-brand-dark/90 font-normal leading-relaxed italic">
-                      Between 1975 and 1979, the totalitarian Khmer Rouge regime
-                      led by Pol Pot forced millions from Cambodian cities into
-                      rural agrarian labor camps, resulting in the tragic loss
-                      of an estimated 1.7 to 2 million lives. Today, memorial
-                      sites like Tuol Sleng (S-21) and Choeung Ek stand not for
-                      despair, but as sacred educational archives honoring
-                      memory, preserving historical truth, and celebrating the
-                      resilient rebirth of Cambodia. ”
-                    </p>
-                  </div>
-                </div>
+              <div className="bg-surface border border-hairline border-l-2 border-l-memorial rounded-xl p-6">
+                <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                  Between 1975 and 1979, the Khmer Rouge regime forced millions
+                  from Cambodian cities into agrarian labor camps, resulting in
+                  the loss of an estimated 1.7 to 2 million lives. Today,
+                  memorial sites such as Tuol Sleng (S-21) and Choeung Ek stand
+                  as historical archives honoring memory and preserving truth
+                  for future generations.
+                </p>
               </div>
             </section>
 
-            {/* 3. Natural Wonders */}
-            <section id="eco-tourism" className="space-y-6">
-              <div className="border-b border-brand-gold/15 pb-2">
-                <span className="text-xs font-bold text-brand-gold-dark uppercase tracking-widest block font-mono">
-                  Natural Wonders
+            {/* 03: Nature and Wildlife */}
+            <section id="eco-tourism" className="space-y-8 scroll-mt-24">
+              <div className="border-b border-hairline pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs text-accent-ink tabular-nums">
+                      03
+                    </span>
+                    <span className="w-6 h-px bg-accent" />
+                    <span className="text-xs text-ink-muted">
+                      Forests, lakes, and islands
+                    </span>
+                  </div>
+                  <h2 className="font-serif text-3xl text-ink-primary font-normal">
+                    Nature and wildlife
+                  </h2>
+                </div>
+                <span className="font-mono text-xs text-ink-muted tabular-nums">
+                  {ecoDests.length} sites
                 </span>
-                <h2 className="font-serif text-2xl md:text-3xl text-brand-dark tracking-wide">
-                  Ecotourism Escapes
-                </h2>
               </div>
 
-              {/* Main Eco Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {ecoDests.slice(0, 2).map((item) => (
                   <DestinationCard
                     key={item.id}
@@ -354,9 +409,8 @@ function DestinationsContent() {
                 ))}
               </div>
 
-              {/* Expanded Eco Cards */}
               {expandedSections.eco && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8 animate-fade-in">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {ecoDests.slice(2).map((item) => (
                     <DestinationCard
                       key={item.id}
@@ -369,25 +423,29 @@ function DestinationsContent() {
                 </div>
               )}
 
-              {/* Toggle Button */}
-              <div className="flex justify-center pt-6">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpandedSections((prev) => ({ ...prev, eco: !prev.eco }))
-                  }
-                  className="flex items-center space-x-2.5 bg-emerald-700 hover:bg-emerald-600 text-white px-9 py-3.5 text-xs sm:text-sm font-bold tracking-[0.2em] uppercase transition-all duration-300 rounded-full cursor-pointer shadow-lg shadow-emerald-800/30 hover:shadow-emerald-700/50 hover:scale-105 active:scale-95 border border-emerald-800/40"
-                >
-                  <span>
-                    {expandedSections.eco ? "Show Less" : "Show More"}
-                  </span>
-                  {expandedSections.eco ? (
-                    <ChevronUp size={16} />
-                  ) : (
-                    <ChevronDown size={16} />
-                  )}
-                </button>
-              </div>
+              {ecoDests.length > 2 && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedSections((prev) => ({
+                        ...prev,
+                        eco: !prev.eco,
+                      }))
+                    }
+                    className="h-10 px-5 rounded-lg bg-surface hover:bg-raised text-ink-primary border border-hairline-strong text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
+                  >
+                    <span>
+                      {expandedSections.eco ? "Show less" : "Show more"}
+                    </span>
+                    {expandedSections.eco ? (
+                      <ChevronUp size={16} strokeWidth={1.5} />
+                    ) : (
+                      <ChevronDown size={16} strokeWidth={1.5} />
+                    )}
+                  </button>
+                </div>
+              )}
             </section>
           </>
         )}
@@ -400,9 +458,13 @@ export default function DestinationsPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-32 text-center text-brand-dark">
-          <Loader2 size={36} className="animate-spin text-brand-gold mx-auto" />
-          <p className="mt-4 font-serif text-lg">Loading Destinations...</p>
+        <div className="py-24 text-center text-ink-secondary">
+          <Loader2
+            size={24}
+            strokeWidth={1.5}
+            className="animate-spin text-accent-ink mx-auto"
+          />
+          <p className="mt-3 text-sm">Loading destinations</p>
         </div>
       }
     >
@@ -411,20 +473,20 @@ export default function DestinationsPage() {
   );
 }
 
-// Sub-component for individual Destination Card with Inline Expansion
 const DestinationCard = memo(({ item, isExpanded, onToggle, onClose }) => {
+  const dotClass = getBadgeDotClass(item.category);
+
   return (
-    <div
+    <article
       id={`card-${item.id}`}
-      className={`bg-white/85 border transition-all duration-500 rounded-xl overflow-hidden flex flex-col ${
+      className={`bg-surface border rounded-xl overflow-hidden flex flex-col transition-colors duration-150 ${
         isExpanded
-          ? "border-brand-gold ring-2 ring-brand-gold/50 shadow-2xl col-span-1 md:col-span-2 my-2 bg-brand-cream/90"
-          : "border-brand-gold/45 shadow-md shadow-brand-gold/10 hover:border-brand-gold/80 hover:shadow-xl hover:shadow-brand-gold/20 hover:-translate-y-1"
+          ? "border-accent/60 shadow-[0_8px_24px_rgba(31,27,22,0.06)] col-span-1 md:col-span-2"
+          : "border-hairline hover:border-hairline-strong"
       }`}
     >
-      {/* Card Header Image */}
       <div
-        className={`overflow-hidden relative cursor-pointer group ${
+        className={`overflow-hidden relative cursor-pointer bg-dark-deep ${
           isExpanded ? "h-64 sm:h-80" : "h-56 sm:h-64"
         }`}
         onClick={onToggle}
@@ -432,37 +494,27 @@ const DestinationCard = memo(({ item, isExpanded, onToggle, onClose }) => {
         <img
           src={item.image || heroAngkor}
           alt={item.title}
-          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          className="w-full h-full object-cover"
           loading="lazy"
           decoding="async"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-dark/80 via-brand-dark/25 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-dark-deep/85 via-dark-deep/25 to-transparent" />
 
-        <span
-          className={`absolute top-4 left-4 text-[10px] font-mono font-bold tracking-[0.2em] uppercase px-3.5 py-1.5 rounded-full outline-none ring-0 border-0 border-none shadow-none ${
-            item.category?.toUpperCase().includes("DARK") ||
-            item.category?.toUpperCase().includes("HISTORIC") ||
-            item.category?.toUpperCase().includes("MEMORIAL") ||
-            item.category?.toUpperCase().includes("REFLECTION")
-              ? "bg-[#8B1E1E] text-white"
-              : "bg-brand-gold text-brand-dark"
-          }`}
-        >
-          {item.category}
+        <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium bg-dark-surface/85 text-dark-primary border border-dark-hairline">
+          <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`} />
+          <span>{item.category}</span>
         </span>
 
-        {/* Title overlay on image */}
-        <div className="absolute bottom-4 left-5 right-5 text-white space-y-0.5">
-          <div className="flex items-center space-x-1.5 text-xs sm:text-sm text-brand-cream-dark/95 font-medium">
-            <MapPin size={14} className="text-brand-gold" />
+        <div className="absolute bottom-4 left-5 right-5 text-dark-primary space-y-1">
+          <div className="flex items-center gap-1.5 text-xs text-dark-secondary">
+            <MapPin size={14} strokeWidth={1.5} className="text-accent" />
             <span>{item.location}</span>
           </div>
-          <h3 className="font-serif text-xl sm:text-3xl font-normal tracking-wider uppercase whitespace-pre-line">
+          <h3 className="font-serif text-2xl sm:text-3xl font-normal text-dark-primary whitespace-pre-line">
             {item.title}
           </h3>
         </div>
 
-        {/* Close Button if Expanded */}
         {isExpanded && (
           <button
             type="button"
@@ -470,131 +522,149 @@ const DestinationCard = memo(({ item, isExpanded, onToggle, onClose }) => {
               e.stopPropagation();
               onClose ? onClose() : onToggle();
             }}
-            className="absolute top-4 right-4 bg-brand-dark/80 text-white hover:text-brand-gold p-2.5 rounded-full border border-brand-gold/30 shadow transition-all cursor-pointer z-10 focus-visible:ring-2 focus-visible:ring-brand-gold"
+            className="absolute top-4 right-4 w-9 h-9 rounded-lg bg-dark-surface/85 hover:bg-dark-surface text-dark-primary border border-dark-hairline flex items-center justify-center transition-colors duration-150 cursor-pointer z-10"
             aria-label="Close details"
           >
-            <X size={20} />
+            <X size={16} strokeWidth={1.5} />
           </button>
         )}
       </div>
 
-      {/* Card Content Body */}
-      <div className="p-6 sm:p-8 space-y-5 flex-grow flex flex-col justify-between font-sans">
+      <div className="p-6 flex-grow flex flex-col justify-between">
         {!isExpanded ? (
-          // Collapsed Standard Card View
-          <div className="space-y-2 cursor-pointer" onClick={onToggle}>
-            <p className="font-sans font-medium text-[#8C6B1F] text-base sm:text-lg tracking-wide leading-snug">
+          <button
+            type="button"
+            onClick={onToggle}
+            className="text-left space-y-2 w-full cursor-pointer group"
+          >
+            <p className="text-sm font-medium text-accent-ink leading-snug">
               {item.subtitle}
             </p>
-            <p className="text-sm sm:text-base font-normal text-stone-700 leading-relaxed">
+            <p className="text-sm text-ink-secondary leading-relaxed">
               {item.shortDescription}
             </p>
-          </div>
+            <span className="pt-2 inline-flex items-center gap-1 text-xs font-medium text-ink-muted group-hover:text-ink-primary transition-colors duration-150">
+              <span>Read guide</span>
+              <ChevronDown size={14} strokeWidth={1.5} />
+            </span>
+          </button>
         ) : (
-          // Expanded Detailed Inline Card View Right Where Clicked!
-          <div className="space-y-6 animate-fade-in text-stone-900 font-sans">
-            <p className="font-sans font-medium text-[#8C6B1F] text-lg sm:text-xl tracking-wide leading-snug">
+          <div className="space-y-6 text-ink-primary">
+            <p className="text-base font-medium text-accent-ink leading-snug">
               {item.subtitle}
             </p>
 
-            {/* Quick Details Badges */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-[#FAF7F0] border border-[#E8DFC8] rounded-xl text-xs sm:text-sm shadow-xs font-sans">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-[#F3ECE0] rounded-lg text-[#8C6B1F] shrink-0">
-                  <Calendar size={18} />
-                </div>
+            {/* Quick details strip */}
+            <div className="bg-raised border border-hairline rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="flex items-start gap-2.5">
+                <Calendar
+                  size={16}
+                  strokeWidth={1.5}
+                  className="text-ink-muted shrink-0 mt-0.5"
+                />
                 <div>
-                  <span className="block text-[11px] text-stone-500 font-semibold uppercase tracking-wider">
-                    Best Season
+                  <span className="block text-xs text-ink-muted">
+                    Best season
                   </span>
-                  <span className="font-semibold text-stone-900 text-xs sm:text-sm">
+                  <span className="text-sm font-medium text-ink-primary">
                     {item.bestTime}
                   </span>
                 </div>
               </div>
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-[#F3ECE0] rounded-lg text-[#8C6B1F] shrink-0">
-                  <Clock size={18} />
-                </div>
+              <div className="flex items-start gap-2.5">
+                <Clock
+                  size={16}
+                  strokeWidth={1.5}
+                  className="text-ink-muted shrink-0 mt-0.5"
+                />
                 <div>
-                  <span className="block text-[11px] text-stone-500 font-semibold uppercase tracking-wider">
+                  <span className="block text-xs text-ink-muted">
                     Duration
                   </span>
-                  <span className="font-semibold text-stone-900 text-xs sm:text-sm">
+                  <span className="text-sm font-medium text-ink-primary">
                     {item.duration}
                   </span>
                 </div>
               </div>
-              <div className="col-span-2 sm:col-span-1 flex items-center space-x-3">
-                <div className="p-2 bg-[#F3ECE0] rounded-lg text-[#8C6B1F] shrink-0">
-                  <Compass size={18} />
-                </div>
+              <div className="flex items-start gap-2.5">
+                <Compass
+                  size={16}
+                  strokeWidth={1.5}
+                  className="text-ink-muted shrink-0 mt-0.5"
+                />
                 <div>
-                  <span className="block text-[11px] text-stone-500 font-semibold uppercase tracking-wider">
+                  <span className="block text-xs text-ink-muted">
                     Location
                   </span>
-                  <span className="font-semibold text-stone-900 text-xs sm:text-sm">
+                  <span className="text-sm font-medium text-ink-primary">
                     {item.location}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Destination Overview */}
-            <div className="space-y-2.5 font-sans">
-              <h4 className="text-xs sm:text-sm font-semibold tracking-wider text-[#241C14] uppercase border-b border-[#E8DFC8] pb-1.5 flex items-center gap-2">
-                <span>Destination Overview</span>
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium text-ink-primary border-b border-hairline pb-1.5">
+                Overview
               </h4>
-              <p className="text-sm sm:text-base font-normal text-stone-800 leading-relaxed">
+              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
                 {item.overview}
               </p>
             </div>
 
-            {/* Highlights */}
-            <div className="space-y-3 font-sans">
-              <h4 className="text-xs sm:text-sm font-semibold tracking-wider text-[#241C14] uppercase border-b border-[#E8DFC8] pb-1.5 flex items-center gap-2">
-                <span>Key Highlights & Experiences</span>
+            <div className="space-y-3">
+              <h4 className="text-sm font-medium text-ink-primary border-b border-hairline pb-1.5">
+                Key highlights
               </h4>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2">
                 {item.highlights.map((h, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start space-x-3 text-sm sm:text-base font-normal text-stone-800 leading-relaxed"
+                    className="flex items-start gap-2.5 text-sm text-ink-secondary leading-relaxed"
                   >
-                    <span className="p-1 bg-[#F3ECE0] rounded-full text-[#8C6B1F] shrink-0 mt-0.5">
-                      <Check size={14} strokeWidth={2.5} />
-                    </span>
+                    <Check
+                      size={16}
+                      strokeWidth={1.5}
+                      className="text-accent-ink shrink-0 mt-0.5"
+                    />
                     <span>{h}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Visitor Tips & Advice */}
-            <div className="bg-[#FAF7F0] border border-[#E8DFC8] p-4 sm:p-5 rounded-xl space-y-2 font-sans">
-              <div className="flex items-center space-x-2 text-[#241C14] font-semibold text-xs sm:text-sm uppercase tracking-wider">
-                <Info size={18} className="text-[#8C6B1F] shrink-0" />
-                <span>Visitor Tips & Advice</span>
+            <div className="bg-raised border border-hairline rounded-lg p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-medium text-ink-primary">
+                <Info size={16} strokeWidth={1.5} className="text-ink-muted" />
+                <span>Visitor tips</span>
               </div>
-              <p className="text-xs sm:text-sm font-normal text-stone-800 leading-relaxed">
+              <p className="text-sm text-ink-secondary leading-relaxed">
                 {item.practicalInfo}
               </p>
             </div>
 
-            {/* Footer Action Buttons */}
-            <div className="pt-4 border-t border-[#E8DFC8] flex items-center justify-end gap-4 flex-wrap font-sans">
+            <div className="pt-4 border-t border-hairline flex items-center justify-between gap-4 flex-wrap">
+              <button
+                type="button"
+                onClick={() => (onClose ? onClose() : onToggle())}
+                className="h-10 px-4 rounded-lg bg-raised hover:bg-hairline text-ink-primary text-sm font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+              >
+                <span>Collapse guide</span>
+                <ChevronUp size={16} strokeWidth={1.5} />
+              </button>
+
               <Link
                 href="/plan-trip"
-                className="px-6 py-2.5 bg-brand-gold hover:bg-brand-gold-light text-brand-dark text-xs sm:text-sm font-bold tracking-widest uppercase rounded-lg cursor-pointer transition-all hover:scale-105 shadow flex items-center space-x-2 focus-visible:ring-2 focus-visible:ring-brand-gold"
+                className="h-10 px-4 rounded-lg bg-accent hover:bg-accent-hover text-dark-surface text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150"
               >
-                <span>Plan Trip Here</span>
-                <ArrowRight size={16} />
+                <span>Plan trip here</span>
+                <ArrowRight size={16} strokeWidth={1.5} />
               </Link>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </article>
   );
 });
 

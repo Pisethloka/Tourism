@@ -1,17 +1,15 @@
 "use client";
 
 /**
- * src/app/gallery/page.jsx - Next.js App Router Photo & Video Gallery
- * Provides category filtering (All Photos, Cultural, Food, Dark Tourism, Eco Tourism)
- * and interactive full-screen Lightbox with keyboard navigation.
+ * src/app/gallery/page.js - Next.js App Router Photo Gallery
+ * Category filtering (All photos, Cultural, Food, Dark tourism, Eco-tourism)
+ * and fullscreen lightbox with keyboard navigation.
  */
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
-// Image asset paths (public)
-const heroAngkor = "/assets/hero_angkor.png";
 const galleryAngkor = "/assets/gallery_angkor.jpg";
 const galleryMuseum = "/assets/gallery_museum.jpg";
 const gallerySkyline = "/assets/gallery_skyline.jpg";
@@ -47,251 +45,249 @@ const galleryItems = [
   {
     id: 1,
     src: galleryAngkor,
-    category: "CULTURAL",
-    title: "Angkor Wat Temple Towers",
+    category: "Cultural",
+    title: "Angkor Wat temple towers",
     description:
-      "Majestic lotus-bud towers reflecting classic Khmer architecture.",
+      "Lotus-bud sandstone towers reflecting classic Khmer architecture.",
   },
   {
     id: 2,
     src: galleryMuseum,
-    category: "CULTURAL",
-    title: "National Museum Gallery",
+    category: "Cultural",
+    title: "National Museum gallery",
     description:
-      "Historical statues and sacred Khmer artifacts preserved in Phnom Penh.",
+      "Historical statues and Khmer artifacts preserved in Phnom Penh.",
   },
   {
     id: 3,
     src: gallerySkyline,
-    category: "CULTURAL",
-    title: "Phnom Penh Sunset",
-    description: "Serene view of the capital skyline over the Tonle Sap river.",
+    category: "Cultural",
+    title: "Phnom Penh sunset",
+    description: "Evening view of the capital skyline over the Tonle Sap river.",
   },
   {
     id: 4,
     src: galleryMountain,
-    category: "ECO TOURISM",
-    title: "Kulén Mountain Waterfall",
-    description: "Lush jungle waterfalls and ancient sacred riverbed carvings.",
+    category: "Eco-tourism",
+    title: "Kulen Mountain waterfall",
+    description: "Jungle waterfalls and ancient riverbed carvings.",
   },
   {
     id: 5,
     src: galleryPubstreet,
-    category: "CULTURAL",
-    title: "Siem Reap Night Scene",
-    description: "Vibrant night street atmosphere and local night markets.",
+    category: "Cultural",
+    title: "Siem Reap night street",
+    description: "Evening market lanes and local dining quarter.",
   },
   {
     id: 6,
     src: galleryFood1,
-    category: "FOOD",
-    title: "Authentic Fish Amok",
+    category: "Food",
+    title: "Steamed Fish Amok",
     description:
       "Cambodia's signature steamed curry with coconut cream in banana leaves.",
   },
   {
     id: 7,
     src: galleryFood2,
-    category: "FOOD",
-    title: "Traditional Khmer Banquet",
-    description:
-      "A rich array of fresh herbs, grilled meats, and local delicacies.",
+    category: "Food",
+    title: "Traditional Khmer table",
+    description: "Fresh herbs, grilled meats, and regional dipping sauces.",
   },
   {
     id: 8,
     src: bayonBuddhaClose,
-    category: "CULTURAL",
-    title: "Stone Faces of Bayon",
+    category: "Cultural",
+    title: "Stone faces of Bayon",
     description:
-      "Serene smiling stone faces of Jayavarman VII at Bayon Temple.",
+      "Smiling stone towers of Jayavarman VII at Bayon Temple.",
   },
   {
     id: 9,
     src: darkSkulls,
-    category: "DARK TOURISM",
-    title: "Tuol Sleng Memorial",
-    description: "Poignant historical archive and memorial site in Phnom Penh.",
+    category: "Dark tourism",
+    title: "Choeung Ek Memorial archive",
+    description: "Historical archive inside the Choeung Ek memorial stupa.",
   },
   {
     id: 10,
     src: galleryFood3,
-    category: "FOOD",
-    title: "Local Delicacies & Spices",
-    description:
-      "Fresh local herbs, pastes, and traditional dipping sauces at a Phnom Penh market.",
+    category: "Food",
+    title: "Phnom Penh market spices",
+    description: "Fresh herbs, pastes, and dipping sauces at a morning market.",
   },
   {
     id: 11,
     src: foodLokLak,
-    category: "FOOD",
-    title: "Sizzling Beef Lok Lak",
+    category: "Food",
+    title: "Beef Lok Lak",
     description:
-      "Tender stir-fried beef served with fresh salad, fried egg, and lime-pepper dip.",
+      "Stir-fried beef served with crisp greens, fried egg, and Kampot lime-pepper dip.",
   },
   {
     id: 12,
     src: foodKhmerPlatter,
-    category: "FOOD",
-    title: "Khmer Traditional Tasting Platter",
+    category: "Food",
+    title: "Khmer tasting platter",
     description:
-      "An authentic arrangement of fresh herbs, spring rolls, and grilled specialties in banana leaves.",
+      "Fresh herbs, spring rolls, and grilled skewers arranged on banana leaves.",
   },
   {
     id: 13,
     src: foodBaiSachChrouk,
-    category: "FOOD",
+    category: "Food",
     title: "Bai Sach Chrouk",
     description:
-      "Marinated grilled pork over jasmine rice served with sunny-side-up egg and fresh chili.",
+      "Marinated grilled pork over jasmine rice with fried egg and pickled vegetables.",
   },
   {
     id: 14,
     src: foodNumPang,
-    category: "FOOD",
-    title: "Cambodian Num Pang Sandwich",
+    category: "Food",
+    title: "Cambodian Num Pang",
     description:
-      "Crispy crusty baguette filled with savory meats, pickled papaya, and fresh chili.",
+      "Crusty baguette filled with savory meats, pickled papaya, and fresh chili.",
   },
   {
     id: 15,
     src: foodNomBanhChok,
-    category: "FOOD",
-    title: "Nom Banh Chok Khmer Noodle Soup",
+    category: "Food",
+    title: "Nom Banh Chok",
     description:
-      "Traditional rice noodles topped with rich golden fish curry broth and fresh edible flowers.",
+      "Fresh rice noodles topped with green fish curry gravy and crisp raw greens.",
   },
   {
     id: 16,
     src: darkKillingTree,
-    category: "DARK TOURISM",
-    title: "Choeung Ek Killing Tree Memorial",
+    category: "Dark tourism",
+    title: "Choeung Ek memorial tree",
     description:
-      "Historic sacred memorial tree covered in colorful remembrance bracelets at the Killing Fields.",
+      "Sacred memorial tree draped in woven remembrance bracelets at the Killing Fields.",
   },
   {
     id: 17,
     src: darkTuolSlengCell,
-    category: "DARK TOURISM",
-    title: "Tuol Sleng Preserved Interrogation Cell",
+    category: "Dark tourism",
+    title: "Tuol Sleng preserved cell",
     description:
-      "Preserved metal bed frame and shackles inside an original S-21 prison classroom cell.",
+      "Preserved iron frame inside an original S-21 schoolroom cell.",
   },
   {
     id: 18,
     src: darkTuolSlengBuilding,
-    category: "DARK TOURISM",
-    title: "Tuol Sleng S-21 Prison Building",
+    category: "Dark tourism",
+    title: "Tuol Sleng (S-21) facade",
     description:
-      "Historic exterior balconies and barbed wire fencing of Security Prison 21 in Phnom Penh.",
+      "Exterior balconies and fencing preserved at Security Prison 21 in Phnom Penh.",
   },
   {
     id: 19,
     src: darkTuolSlengGallows,
-    category: "DARK TOURISM",
-    title: "Tuol Sleng Gallows & Courtyard",
+    category: "Dark tourism",
+    title: "Tuol Sleng courtyard",
     description:
-      "Original wooden gallows beam and water basins preserved in the S-21 memorial grounds.",
+      "Preserved courtyard grounds inside the S-21 memorial museum.",
   },
   {
     id: 20,
     src: darkTuolSlengStupa,
-    category: "DARK TOURISM",
-    title: "S-21 Courtyard Memorial Stupa",
+    category: "Dark tourism",
+    title: "S-21 courtyard stupa",
     description:
-      "White memorial stupa honoring victims inside the serene courtyard of Tuol Sleng Genocide Museum.",
+      "White memorial stupa honoring victims inside Tuol Sleng Genocide Museum.",
   },
   {
     id: 21,
     src: ecoIslandLagoon,
-    category: "ECO TOURISM",
-    title: "Koh Rong Island Lagoon & Longtail Boats",
+    category: "Eco-tourism",
+    title: "Koh Rong lagoon",
     description:
-      "Crystal clear emerald waters and tropical limestone cliffs along Koh Rong island.",
+      "Clear coastal waters and longtail boats along Koh Rong island.",
   },
   {
     id: 22,
     src: ecoJungleHuts,
-    category: "ECO TOURISM",
-    title: "Chi Phat Ecotourism Jungle Village",
+    category: "Eco-tourism",
+    title: "Chi Phat eco-lodges",
     description:
-      "Traditional wooden stilted eco-lodges surrounded by dense rainforest canopy.",
+      "Timber stilted lodges built by the community beneath rainforest canopy.",
   },
   {
     id: 23,
     src: ecoJungleRuins,
-    category: "ECO TOURISM",
-    title: "Overgrown Jungle Temple Ruins",
+    category: "Eco-tourism",
+    title: "Overgrown forest ruins",
     description:
-      "Ancient mossy stone sanctuary ruins deeply submerged in wild Cardamom rainforest.",
+      "Moss-covered sandstone ruins standing inside the Cardamom rainforest.",
   },
   {
     id: 24,
     src: ecoWaterfall,
-    category: "ECO TOURISM",
-    title: "Phnom Kulen Cascading Waterfall",
+    category: "Eco-tourism",
+    title: "Phnom Kulen falls",
     description:
-      "Misty jungle waterfall plummeting into a sacred river basin surrounded by tropical trees.",
+      "Jungle waterfall dropping into a clear sandstone river basin.",
   },
   {
     id: 25,
     src: ecoWaterbirds,
-    category: "ECO TOURISM",
-    title: "Prek Toal Waterbird Reserve",
+    category: "Eco-tourism",
+    title: "Prek Toal bird reserve",
     description:
-      "Endangered spot-billed pelicans and painted storks taking flight over Tonle Sap lake.",
+      "Pelicans and painted storks flying over the Tonle Sap wetlands.",
   },
   {
     id: 26,
     src: ecoElephantsJungle,
-    category: "ECO TOURISM",
-    title: "Protected Elephant Sanctuary Trek",
+    category: "Eco-tourism",
+    title: "Mondulkiri sanctuary",
     description:
-      "Asian elephants walking freely through protected rainforest trails in Mondulkiri.",
+      "Asian elephants walking through protected forest trails in Mondulkiri.",
   },
   {
     id: 27,
     src: ecoYeakLaomLake,
-    category: "ECO TOURISM",
-    title: "Yeak Laom Volcanic Crater Lake",
+    category: "Eco-tourism",
+    title: "Yeak Laom crater lake",
     description:
-      "Pristine circular volcanic lake in Ratanakiri wrapped in sacred jungle and clear sunbeams.",
+      "Circular volcanic lake in Ratanakiri framed by protected jungle.",
   },
   {
     id: 28,
     src: ecoIrrawaddyDolphin,
-    category: "ECO TOURISM",
-    title: "Irrawaddy Dolphin Surfacing",
+    category: "Eco-tourism",
+    title: "Mekong Irrawaddy dolphin",
     description:
-      "Rare freshwater Irrawaddy dolphin swimming gracefully in the Mekong River near Kratie.",
+      "Freshwater Irrawaddy dolphin surfacing in the Mekong River near Kratie.",
   },
   {
     id: 29,
     src: ecoBatCave,
-    category: "ECO TOURISM",
-    title: "Battambang Bat Cave Dusk Flight",
+    category: "Eco-tourism",
+    title: "Phnom Sampeau dusk flight",
     description:
-      "Millions of bats swarming out of Phnom Sampeau cliff caves at sunset into the evening sky.",
+      "Bats emerging from limestone cliff caves near Battambang at sunset.",
   },
   {
     id: 30,
     src: ecoRainforestCanopy,
-    category: "ECO TOURISM",
-    title: "Cardamom Wilderness Rainforest Canopy",
+    category: "Eco-tourism",
+    title: "Cardamom forest canopy",
     description:
-      "Endless rolling green forest canopy spanning Cambodia's pristine Cardamom Mountains.",
+      "Dense evergreen forest spanning the Cardamom Mountains.",
   },
 ];
 
 const categories = [
-  "ALL PHOTOS",
-  "CULTURAL",
-  "FOOD",
-  "DARK TOURISM",
-  "ECO TOURISM",
+  "All photos",
+  "Cultural",
+  "Food",
+  "Dark tourism",
+  "Eco-tourism",
 ];
 
 export default function GalleryPage() {
-  const [activeFilter, setActiveFilter] = useState("ALL PHOTOS");
+  const [activeFilter, setActiveFilter] = useState("All photos");
   const [selectedImageIndex, setSelectedImageIndex] = useState(null);
   const [mounted, setMounted] = useState(false);
 
@@ -300,11 +296,19 @@ export default function GalleryPage() {
     return () => clearTimeout(timer);
   }, []);
 
+  const categoryCounts = useMemo(() => {
+    const counts = { "All photos": galleryItems.length };
+    galleryItems.forEach((item) => {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    });
+    return counts;
+  }, []);
+
   const filteredItems = useMemo(
     () =>
       galleryItems.filter(
         (item) =>
-          activeFilter === "ALL PHOTOS" || item.category === activeFilter,
+          activeFilter === "All photos" || item.category === activeFilter,
       ),
     [activeFilter],
   );
@@ -372,33 +376,30 @@ export default function GalleryPage() {
   }, [selectedImageIndex, filteredItems.length]);
 
   return (
-    <div className="pb-20 bg-brand-cream animate-fade-in">
-      {/* Hero Header */}
-      <section className="relative h-[450px] flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img
-            src={heroAngkor}
-            alt="Angkor Wat Banner"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-brand-dark/50" />
-        </div>
-        <div className="relative z-10 text-center space-y-3 mt-12 animate-fade-in">
-          <span className="text-brand-gold font-serif text-xs sm:text-sm font-bold tracking-[0.25em] uppercase block">
-            BEYOND THE SURFACE
-          </span>
-          <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl text-white tracking-widest font-normal uppercase">
+    <div className="pb-20 bg-page font-sans">
+      {/* Editorial Header */}
+      <header className="max-w-7xl mx-auto px-6 md:px-8 pt-12 pb-10 border-b border-hairline">
+        <div className="space-y-3 max-w-2xl">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs text-accent-ink tabular-nums">
+              02
+            </span>
+            <span className="w-8 h-px bg-accent" />
+            <span className="text-xs text-ink-muted">Photography</span>
+          </div>
+          <h1 className="font-serif text-4xl sm:text-5xl text-ink-primary font-normal tracking-[-0.02em] leading-[1.08]">
             Gallery
           </h1>
-          <p className="font-serif text-xl sm:text-2xl md:text-3xl text-brand-cream-dark/95 tracking-wide italic">
-            Cambodia Through the Lens
+          <p className="text-base sm:text-lg text-ink-secondary leading-relaxed">
+            Thirty photographs from temples, markets, memorials, and protected
+            forests across Cambodia
           </p>
         </div>
-      </section>
+      </header>
 
-      {/* Categories Filter Links */}
-      <div className="max-w-7xl mx-auto px-6 md:px-12 py-8">
-        <div className="bg-[#FAF8F5]/90 border border-brand-gold/35 p-2 rounded-full shadow-md backdrop-blur-md max-w-4xl mx-auto flex items-center justify-center flex-wrap gap-1.5 sm:gap-2">
+      {/* Filter Bar */}
+      <div className="max-w-7xl mx-auto px-6 md:px-8 py-8">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-raised border border-hairline">
           {categories.map((cat) => {
             const isActive = activeFilter === cat;
             return (
@@ -406,66 +407,54 @@ export default function GalleryPage() {
                 key={cat}
                 type="button"
                 onClick={() => setActiveFilter(cat)}
-                className={`px-4 sm:px-6 py-2 rounded-full text-xs sm:text-sm tracking-[0.18em] uppercase transition-all duration-300 cursor-pointer font-sans ${
+                className={`h-9 px-3.5 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer ${
                   isActive
-                    ? "bg-brand-dark text-brand-gold font-bold shadow-md border border-brand-gold/40 scale-[1.03]"
-                    : "text-brand-dark/75 font-medium hover:text-brand-dark hover:bg-brand-gold/15"
+                    ? "bg-dark-surface text-dark-primary"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 <span>{cat}</span>
+                <span
+                  className={`font-mono text-xs tabular-nums ${
+                    isActive ? "text-dark-muted" : "text-ink-muted"
+                  }`}
+                >
+                  {categoryCounts[cat] || 0}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Grid of images */}
-      <div className="max-w-7xl mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+      {/* Photo Grid with Contextual Captions */}
+      <div className="max-w-7xl mx-auto px-6 md:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredItems.map((item) => (
-          <div
+          <button
             key={item.id}
+            type="button"
             onClick={() => openLightbox(item.id)}
-            className="group relative rounded-xl overflow-hidden aspect-square border-2 border-brand-gold/30 hover:border-brand-gold shadow-md hover:shadow-2xl hover:scale-[1.02] cursor-pointer bg-white transition-all duration-500"
+            className="group text-left rounded-xl overflow-hidden border border-hairline hover:border-hairline-strong bg-surface transition-colors duration-150 cursor-pointer flex flex-col"
           >
-            <img
-              src={item.src}
-              alt={item.title}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-brand-dark/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
-              <span className="text-brand-gold text-xs sm:text-sm font-bold tracking-[0.25em] uppercase drop-shadow-md group-hover:scale-110 transition-transform duration-300">
-                VIEW FULLSCREEN
+            <div className="aspect-[4/3] w-full overflow-hidden bg-dark-deep">
+              <img
+                src={item.src}
+                alt={item.title}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="p-4 flex items-baseline justify-between gap-3 border-t border-hairline">
+              <span className="text-sm font-medium text-ink-primary truncate">
+                {item.title}
+              </span>
+              <span className="text-xs text-ink-muted shrink-0">
+                {item.category}
               </span>
             </div>
-          </div>
+          </button>
         ))}
-      </div>
-
-      {/* Editorial Divider & Particle Section */}
-      <div className="max-w-4xl mx-auto px-6 pt-16 pb-4 relative animate-fade-in">
-        <div className="relative flex items-center justify-center">
-          <div className="flex-grow border-t border-brand-gold/30" />
-          <div className="flex items-center space-x-1.5 px-3">
-            <span className="w-1 h-1 rounded-full bg-brand-gold/40" />
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-gold/80 animate-pulse" />
-            <span className="w-1 h-1 rounded-full bg-brand-gold/40" />
-          </div>
-          <div className="flex items-center space-x-3 px-5 py-2 bg-[#FAF8F5] border border-brand-gold/35 rounded-full shadow-xs">
-            <span className="text-brand-gold-dark text-[10px]">◆</span>
-            <span className="text-xs tracking-[0.3em] font-bold text-brand-gold-dark uppercase">
-              MORE STORIES TO UNCOVER
-            </span>
-            <span className="text-brand-gold-dark text-[10px]">◆</span>
-          </div>
-          <div className="flex items-center space-x-1.5 px-3">
-            <span className="w-1 h-1 rounded-full bg-brand-gold/40" />
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-gold/80 animate-pulse" />
-            <span className="w-1 h-1 rounded-full bg-brand-gold/40" />
-          </div>
-          <div className="flex-grow border-t border-brand-gold/30" />
-        </div>
       </div>
 
       {/* Lightbox Modal */}
@@ -474,65 +463,64 @@ export default function GalleryPage() {
         filteredItems[selectedImageIndex] &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] bg-brand-dark/95 backdrop-blur-md flex flex-col justify-between p-4 md:p-8 animate-fade-in"
+            className="fixed inset-0 z-[9999] bg-dark-deep/95 flex flex-col justify-between p-4 md:p-8"
             onClick={closeLightbox}
           >
-            {/* Top Bar */}
-            <div className="flex justify-between items-center w-full max-w-7xl mx-auto py-2 z-10">
-              <div className="text-brand-cream-dark">
-                <h4 className="font-serif text-lg md:text-2xl text-brand-gold font-normal">
+            <div className="flex justify-between items-start gap-4 w-full max-w-7xl mx-auto py-2 z-10">
+              <div className="space-y-1">
+                <h4 className="font-serif text-xl md:text-2xl text-dark-primary font-normal">
                   {filteredItems[selectedImageIndex].title}
                 </h4>
+                <p className="text-sm text-dark-secondary">
+                  {filteredItems[selectedImageIndex].description}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={closeLightbox}
-                className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-white hover:text-brand-gold hover:bg-white/20 transition-all cursor-pointer shadow-lg"
+                className="w-10 h-10 rounded-lg bg-dark-raised border border-dark-hairline flex items-center justify-center text-dark-primary hover:bg-dark-surface transition-colors duration-150 cursor-pointer shrink-0"
                 aria-label="Close image modal"
               >
-                <X size={24} />
+                <X size={18} strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Main Stage */}
             <div className="flex-grow flex items-center justify-center relative w-full max-w-7xl mx-auto my-4 overflow-hidden">
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute left-2 md:left-6 z-20 w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-brand-dark/80 border border-brand-gold/30 flex items-center justify-center text-brand-gold hover:text-white hover:bg-brand-gold/30 transition-all cursor-pointer shadow-xl backdrop-blur-md"
+                className="absolute left-2 md:left-4 z-20 w-10 h-10 rounded-lg bg-dark-raised border border-dark-hairline flex items-center justify-center text-dark-primary hover:bg-dark-surface transition-colors duration-150 cursor-pointer"
                 aria-label="Previous photo"
               >
-                <ChevronLeft size={28} />
+                <ChevronLeft size={18} strokeWidth={1.5} />
               </button>
 
               <div
-                className="relative max-h-[72vh] max-w-[90vw] md:max-w-[80vw] flex items-center justify-center p-2"
+                className="relative max-h-[72vh] max-w-[90vw] md:max-w-[78vw] flex items-center justify-center p-2"
                 onClick={(e) => e.stopPropagation()}
               >
                 <img
                   src={filteredItems[selectedImageIndex].src}
                   alt={filteredItems[selectedImageIndex].title}
-                  className="max-h-[70vh] max-w-full object-contain rounded-2xl border border-brand-gold/30 shadow-2xl"
+                  className="max-h-[70vh] max-w-full object-contain rounded-xl border border-dark-hairline"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute right-2 md:right-6 z-20 w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-brand-dark/80 border border-brand-gold/30 flex items-center justify-center text-brand-gold hover:text-white hover:bg-brand-gold/30 transition-all cursor-pointer shadow-xl backdrop-blur-md"
+                className="absolute right-2 md:right-4 z-20 w-10 h-10 rounded-lg bg-dark-raised border border-dark-hairline flex items-center justify-center text-dark-primary hover:bg-dark-surface transition-colors duration-150 cursor-pointer"
                 aria-label="Next photo"
               >
-                <ChevronRight size={28} />
+                <ChevronRight size={18} strokeWidth={1.5} />
               </button>
             </div>
 
-            {/* Bottom Counter */}
-            <div className="text-center w-full max-w-3xl mx-auto pb-4 z-10">
-              <div className="flex justify-center items-center space-x-2 text-xs text-brand-gold/70 font-mono tracking-widest uppercase">
-                <span>{selectedImageIndex + 1}</span>
-                <span>/</span>
-                <span>{filteredItems.length}</span>
-              </div>
+            <div className="text-center w-full max-w-3xl mx-auto pb-2 z-10">
+              <span className="font-mono text-xs text-dark-muted tabular-nums">
+                {String(selectedImageIndex + 1).padStart(2, "0")} /{" "}
+                {String(filteredItems.length).padStart(2, "0")}
+              </span>
             </div>
           </div>,
           document.body,
